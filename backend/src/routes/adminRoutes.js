@@ -1,6 +1,14 @@
 const express = require("express");
 const { requireAdminAuth, requireRole } = require("../middleware/auth");
-const { notImplemented } = require("../utils/notImplemented");
+const {
+  listUsers,
+  setUserStatus,
+  listSupportTickets,
+  updateSupportTicket,
+  addSupportMessage,
+  listAuditLogs,
+  getPlatformSummary,
+} = require("../controllers/adminOperationsController");
 const {
   createPlan,
   updatePlan,
@@ -23,16 +31,8 @@ router.post("/logout", adminLogout);
 
 router.use(requireAdminAuth);
 
-router.get(
-  "/users",
-  requireRole("super_admin", "support_agent"),
-  notImplemented("list Users"),
-);
-router.patch(
-  "/users/:id/suspend",
-  requireRole("super_admin"),
-  notImplemented("set User.status = suspended + write AuditLog"),
-);
+router.get("/users", requireRole("super_admin", "support_agent"), listUsers);
+router.patch("/users/:id/suspend", requireRole("super_admin"), setUserStatus);
 
 router.get(
   "/themes/queue",
@@ -76,12 +76,23 @@ router.delete(
 router.get(
   "/support-tickets",
   requireRole("super_admin", "support_agent"),
-  notImplemented("list SupportTickets"),
+  listSupportTickets,
 );
+router.patch(
+  "/support-tickets/:id",
+  requireRole("super_admin", "support_agent"),
+  updateSupportTicket,
+);
+router.post(
+  "/support-tickets/:id/messages",
+  requireRole("super_admin", "support_agent"),
+  addSupportMessage,
+);
+router.get("/audit-logs", requireRole("super_admin"), listAuditLogs);
 router.get(
-  "/audit-logs",
-  requireRole("super_admin"),
-  notImplemented("list AuditLogs"),
+  "/reports/summary",
+  requireRole("super_admin", "finance_manager"),
+  getPlatformSummary,
 );
 
 module.exports = router;

@@ -6,8 +6,8 @@ const ALLOWED_PAYMENT_STATUS = ["pending", "paid", "failed", "refunded"];
 
 const getOrders = asyncHandler(async (req, res) => {
   const user = req.user._id;
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 20;
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
   const skip = (page - 1) * limit;
 
   const query = { seller: user };
@@ -21,6 +21,12 @@ const getOrders = asyncHandler(async (req, res) => {
     ALLOWED_PAYMENT_STATUS.includes(req.query.paymentStatus)
   ) {
     query.paymentStatus = req.query.paymentStatus;
+  }
+  if (req.query.from || req.query.to) {
+    query.createdAt = {
+      ...(req.query.from ? { $gte: new Date(req.query.from) } : {}),
+      ...(req.query.to ? { $lte: new Date(req.query.to) } : {}),
+    };
   }
 
   const [orders, total] = await Promise.all([

@@ -1,18 +1,18 @@
-const mongoose = require('mongoose');
-const asyncHandler = require('express-async-handler');
-const { Theme, AuditLog } = require('../models');
+const mongoose = require("mongoose");
+const asyncHandler = require("express-async-handler");
+const { Theme, AuditLog, Notification } = require("../models");
 
 const slugify = (text) =>
   text
     .toString()
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
 
 async function generateUniqueSlug(name, Model) {
   let baseSlug = slugify(name);
-  if (!baseSlug) baseSlug = 'theme';
+  if (!baseSlug) baseSlug = "theme";
 
   let slug = baseSlug;
   let counter = 0;
@@ -30,10 +30,10 @@ async function generateUniqueSlug(name, Model) {
 // ========== GET /api/themes: List published themes, optionally filterable by category and tier ==========
 const getPublishedThemes = asyncHandler(async (req, res) => {
   const { category, tier } = req.query;
-  const filter = { status: 'published' };
+  const filter = { status: "published" };
 
   if (category) {
-    if (!['india', 'global'].includes(category)) {
+    if (!["india", "global"].includes(category)) {
       res.status(400);
       throw new Error("Category must be 'india' or 'global'");
     }
@@ -41,7 +41,7 @@ const getPublishedThemes = asyncHandler(async (req, res) => {
   }
 
   if (tier) {
-    if (!['free', 'premium'].includes(tier)) {
+    if (!["free", "premium"].includes(tier)) {
       res.status(400);
       throw new Error("Tier must be 'free' or 'premium'");
     }
@@ -66,19 +66,27 @@ const getDesignerThemes = asyncHandler(async (req, res) => {
 
 // ========== POST /api/themes/mine: Create a new theme draft with a generated unique slug and retry handling for concurrent duplicates ==========
 const createThemeDraft = asyncHandler(async (req, res) => {
-  const { name, category, subCategory, settings, previewImageUrl, thumbnailUrl, tier } = req.body;
+  const {
+    name,
+    category,
+    subCategory,
+    settings,
+    previewImageUrl,
+    thumbnailUrl,
+    tier,
+  } = req.body;
 
   if (!name || !category) {
     res.status(400);
-    throw new Error('Name and category are required');
+    throw new Error("Name and category are required");
   }
 
-  if (!['india', 'global'].includes(category)) {
+  if (!["india", "global"].includes(category)) {
     res.status(400);
     throw new Error("Category must be 'india' or 'global'");
   }
 
-  if (tier && !['free', 'premium'].includes(tier)) {
+  if (tier && !["free", "premium"].includes(tier)) {
     res.status(400);
     throw new Error("Tier must be 'free' or 'premium'");
   }
@@ -98,8 +106,8 @@ const createThemeDraft = asyncHandler(async (req, res) => {
         settings,
         previewImageUrl,
         thumbnailUrl,
-        tier: tier || 'free',
-        status: 'draft',
+        tier: tier || "free",
+        status: "draft",
         designer: req.user._id,
       });
       break;
@@ -115,7 +123,9 @@ const createThemeDraft = asyncHandler(async (req, res) => {
 
   if (!theme) {
     res.status(409);
-    throw new Error('Slug collision limit reached. Please try with a slightly different name.');
+    throw new Error(
+      "Slug collision limit reached. Please try with a slightly different name.",
+    );
   }
 
   res.status(201).json({ theme });
@@ -124,36 +134,46 @@ const createThemeDraft = asyncHandler(async (req, res) => {
 // ========== PATCH /api/themes/mine/:id: Update an existing draft theme. Only allowed if status is 'draft', not submitted, and user is the owner ==========
 const updateThemeDraft = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, category, subCategory, settings, previewImageUrl, thumbnailUrl, tier } = req.body;
+  const {
+    name,
+    category,
+    subCategory,
+    settings,
+    previewImageUrl,
+    thumbnailUrl,
+    tier,
+  } = req.body;
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
     res.status(400);
-    throw new Error('Invalid theme ID format');
+    throw new Error("Invalid theme ID format");
   }
 
   const theme = await Theme.findById(id);
 
   if (!theme) {
     res.status(404);
-    throw new Error('Theme not found');
+    throw new Error("Theme not found");
   }
 
   if (theme.designer?.toString() !== req.user._id.toString()) {
     res.status(403);
-    throw new Error('You are not authorized to edit this theme');
+    throw new Error("You are not authorized to edit this theme");
   }
 
-  if (theme.status !== 'draft' || theme.submittedAt !== null) {
+  if (theme.status !== "draft" || theme.submittedAt !== null) {
     res.status(400);
-    throw new Error('Only draft themes that are not currently submitted can be updated');
+    throw new Error(
+      "Only draft themes that are not currently submitted can be updated",
+    );
   }
 
-  if (category && !['india', 'global'].includes(category)) {
+  if (category && !["india", "global"].includes(category)) {
     res.status(400);
     throw new Error("Category must be 'india' or 'global'");
   }
 
-  if (tier && !['free', 'premium'].includes(tier)) {
+  if (tier && !["free", "premium"].includes(tier)) {
     res.status(400);
     throw new Error("Tier must be 'free' or 'premium'");
   }
@@ -191,7 +211,7 @@ const updateThemeDraft = asyncHandler(async (req, res) => {
 
   if (!savedTheme) {
     res.status(409);
-    throw new Error('Slug collision during update retry. Please try again.');
+    throw new Error("Slug collision during update retry. Please try again.");
   }
 
   res.json({ theme: savedTheme });
@@ -203,36 +223,41 @@ const submitThemeForReview = asyncHandler(async (req, res) => {
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
     res.status(400);
-    throw new Error('Invalid theme ID format');
+    throw new Error("Invalid theme ID format");
   }
 
   const theme = await Theme.findById(id);
 
   if (!theme) {
     res.status(404);
-    throw new Error('Theme not found');
+    throw new Error("Theme not found");
   }
 
   if (theme.designer?.toString() !== req.user._id.toString()) {
     res.status(403);
-    throw new Error('You are not authorized to submit this theme');
+    throw new Error("You are not authorized to submit this theme");
   }
 
-  if (theme.status !== 'draft' || theme.submittedAt !== null) {
+  if (theme.status !== "draft" || theme.submittedAt !== null) {
     res.status(400);
-    throw new Error('Only draft themes that are not already submitted can be submitted for review');
+    throw new Error(
+      "Only draft themes that are not already submitted can be submitted for review",
+    );
   }
 
   theme.submittedAt = new Date();
   theme.reviewNotes = null;
   await theme.save();
 
-  res.json({ message: 'Theme submitted for review successfully', theme });
+  res.json({ message: "Theme submitted for review successfully", theme });
 });
 
 // ========== GET /api/admin/themes/queue: List pending draft themes submitted for review ==========
 const getPendingThemesQueue = asyncHandler(async (req, res) => {
-  const themes = await Theme.find({ status: 'draft', submittedAt: { $ne: null } })
+  const themes = await Theme.find({
+    status: "draft",
+    submittedAt: { $ne: null },
+  })
     .sort({ submittedAt: 1 })
     .lean();
 
@@ -245,25 +270,25 @@ const approveTheme = asyncHandler(async (req, res) => {
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
     res.status(400);
-    throw new Error('Invalid theme ID format');
+    throw new Error("Invalid theme ID format");
   }
 
   const theme = await Theme.findById(id);
 
   if (!theme) {
     res.status(404);
-    throw new Error('Theme not found');
+    throw new Error("Theme not found");
   }
 
-  if (theme.status !== 'draft' || theme.submittedAt === null) {
+  if (theme.status !== "draft" || theme.submittedAt === null) {
     res.status(400);
-    throw new Error('Theme is not in the pending review queue');
+    throw new Error("Theme is not in the pending review queue");
   }
 
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
-    theme.status = 'published';
+    theme.status = "published";
     theme.reviewedAt = new Date();
     theme.reviewNotes = null;
     await theme.save({ session });
@@ -271,19 +296,32 @@ const approveTheme = asyncHandler(async (req, res) => {
     await AuditLog.create(
       [
         {
-          actorType: 'AdminUser',
+          actorType: "AdminUser",
           actor: req.admin._id,
-          action: 'theme.approve',
-          targetModel: 'Theme',
+          action: "theme.approve",
+          targetModel: "Theme",
           targetId: theme._id,
           ipAddress: req.ip,
         },
       ],
-      { session }
+      { session },
+    );
+    await Notification.create(
+      [
+        {
+          title: "Theme marketplace updated",
+          body: `The theme "${theme.name}" was approved and published.`,
+          type: "moderation",
+          createdBy: req.admin._id,
+          sentAt: new Date(),
+          audience: { isGlobal: true },
+        },
+      ],
+      { session },
     );
 
     await session.commitTransaction();
-    res.json({ message: 'Theme approved and published successfully', theme });
+    res.json({ message: "Theme approved and published successfully", theme });
   } catch (error) {
     await session.abortTransaction();
     throw error;
@@ -299,24 +337,24 @@ const rejectTheme = asyncHandler(async (req, res) => {
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
     res.status(400);
-    throw new Error('Invalid theme ID format');
+    throw new Error("Invalid theme ID format");
   }
 
   if (!reviewNotes || !reviewNotes.trim()) {
     res.status(400);
-    throw new Error('Review notes are required for rejection');
+    throw new Error("Review notes are required for rejection");
   }
 
   const theme = await Theme.findById(id);
 
   if (!theme) {
     res.status(404);
-    throw new Error('Theme not found');
+    throw new Error("Theme not found");
   }
 
-  if (theme.status !== 'draft' || theme.submittedAt === null) {
+  if (theme.status !== "draft" || theme.submittedAt === null) {
     res.status(400);
-    throw new Error('Theme is not in the pending review queue');
+    throw new Error("Theme is not in the pending review queue");
   }
 
   const session = await mongoose.startSession();
@@ -330,20 +368,33 @@ const rejectTheme = asyncHandler(async (req, res) => {
     await AuditLog.create(
       [
         {
-          actorType: 'AdminUser',
+          actorType: "AdminUser",
           actor: req.admin._id,
-          action: 'theme.reject',
-          targetModel: 'Theme',
+          action: "theme.reject",
+          targetModel: "Theme",
           targetId: theme._id,
           metadata: { reviewNotes },
           ipAddress: req.ip,
         },
       ],
-      { session }
+      { session },
+    );
+    await Notification.create(
+      [
+        {
+          title: "Theme review completed",
+          body: `The theme "${theme.name}" was returned with review feedback.`,
+          type: "moderation",
+          createdBy: req.admin._id,
+          sentAt: new Date(),
+          audience: { isGlobal: true },
+        },
+      ],
+      { session },
     );
 
     await session.commitTransaction();
-    res.json({ message: 'Theme rejected successfully', theme });
+    res.json({ message: "Theme rejected successfully", theme });
   } catch (error) {
     await session.abortTransaction();
     throw error;

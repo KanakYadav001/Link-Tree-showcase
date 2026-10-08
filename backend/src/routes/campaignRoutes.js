@@ -1,13 +1,18 @@
-const express = require('express');
-const { requireAuth, requireTier } = require('../middleware/auth');
-const { notImplemented } = require('../utils/notImplemented');
+const express = require("express");
+const { requireAuth, requireTier } = require("../middleware/auth");
+const {
+  listCampaigns,
+  createCampaign,
+  updateCampaign,
+  archiveCampaign,
+} = require("../controllers/campaignController");
 
 const router = express.Router();
 
-router.use(requireAuth, requireTier('premium', 'business', 'enterprise'));
-router.get('/', notImplemented('list Campaigns for req.user'));
-router.post('/', notImplemented('create Campaign'));
-router.patch('/:id', notImplemented('update Campaign'));
-router.delete('/:id', notImplemented('delete Campaign'));
+router.use(requireAuth, requireTier("premium", "business", "enterprise"));
+router.get("/", listCampaigns);
+router.post("/", createCampaign);
+router.patch("/:id", updateCampaign);
+router.delete("/:id", archiveCampaign);
 
 module.exports = router;

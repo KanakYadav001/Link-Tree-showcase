@@ -1,13 +1,18 @@
-const express = require('express');
-const { requireAuth, requireTier } = require('../middleware/auth');
-const { notImplemented } = require('../utils/notImplemented');
+const express = require("express");
+const { requireAuth, requireTier } = require("../middleware/auth");
+const {
+  getDomain,
+  connectDomain,
+  verifyDomain,
+  removeDomain,
+} = require("../controllers/domainController");
 
 const router = express.Router();
 
-router.use(requireAuth, requireTier('premium', 'business', 'enterprise'));
-router.get('/', notImplemented('get CustomDomain for req.user'));
-router.post('/', notImplemented('connect CustomDomain'));
-router.post('/:id/verify', notImplemented('verify CustomDomain DNS'));
-router.delete('/:id', notImplemented('remove CustomDomain'));
+router.use(requireAuth, requireTier("premium", "business", "enterprise"));
+router.get("/", getDomain);
+router.post("/", connectDomain);
+router.post("/:id/verify", verifyDomain);
+router.delete("/:id", removeDomain);
 
 module.exports = router;

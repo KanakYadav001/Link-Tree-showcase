@@ -9,6 +9,7 @@ const {
   Product,
 } = require("../models");
 const mongoose = require("mongoose");
+const { createUserNotification } = require("./notificationController");
 
 /**
  * Assembles a public page from Profile + its child collections. Reference
@@ -96,6 +97,13 @@ const createProfileLeadBySlug = asyncHandler(async (req, res) => {
     message,
     source: source || "contact_form",
     relatedProduct: relatedProduct || null,
+  });
+  await createUserNotification({
+    userId: profile.owner,
+    title: "New lead received",
+    body: `${name} submitted a new inquiry through your public page.`,
+    type: "lead",
+    metadata: { leadId: lead._id },
   });
 
   res.status(201).json({ message: "Profile lead created successfully", lead });

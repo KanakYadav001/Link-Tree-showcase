@@ -10,6 +10,7 @@ const {
 } = require("../models");
 const mongoose = require("mongoose");
 const asyncHandler = require("express-async-handler");
+const { createUserNotification } = require("./notificationController");
 const Razorpay = require("razorpay");
 const instance = new Razorpay({
   key_id: process.env.RAZORPAY_TEST_API_KEY,
@@ -266,6 +267,14 @@ const processPaymentWebhook = asyncHandler(async (req, res) => {
         user.subscription.activeSubscription = subscription._id;
         user.subscription.tier = plan.tier;
         await user.save({ session });
+        await createUserNotification({
+          userId: user._id,
+          title: "Subscription activated",
+          body: `${plan.name} is now active on your account.`,
+          type: "subscription",
+          metadata: { subscriptionId: subscription._id, planId: plan._id },
+          session,
+        });
         settledSubscription = subscription;
       } else {
         const order = await Order.findById(transaction.for).session(session);
@@ -306,6 +315,14 @@ const processPaymentWebhook = asyncHandler(async (req, res) => {
           })),
           { session },
         );
+        await createUserNotification({
+          userId: order.seller,
+          title: "Payment received",
+          body: `A payment of ${order.totalAmount} ${order.currency} was received for a new order.`,
+          type: "order_paid",
+          metadata: { orderId: order._id },
+          session,
+        });
       }
     });
   } finally {
