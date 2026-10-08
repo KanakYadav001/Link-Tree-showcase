@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Two separate token systems live in this file, on purpose:
+
+  1. App chrome tokens (--background, --primary, ...) Î“Ã‡Ã¶ style the SaaS product
+     itself: dashboard, designer panel, admin panel. Standard shadcn/ui
+     convention so `npx shadcn add <component>` keeps working.
+
+  2. Profile theme tokens (--profile-*) Î“Ã‡Ã¶ style a CREATOR'S PUBLIC PAGE.
+     These are never hardcoded; they're set at runtime by mergeThemeTokens()
+     in src/theme/resolveTheme.js from a Theme document's `settings` plus a
+     Profile's `themeOverrides`, then applied via <ThemeProvider> as inline
+     CSS custom properties on a scoping wrapper. Defaults here only cover the
+     designer canvas's "blank" state before a designer picks anything.
+*/
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --radius: 0.625rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.55 0.18 265);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.55 0.18 265);
+
+  /* Profile theme token defaults Î“Ã‡Ã¶ see src/theme/themeTokens.js for the contract */
+  --profile-bg: #ffffff;
+  --profile-bg-image: none;
+  --profile-fg: #111111;
+  --profile-font: "Inter", sans-serif;
+  --profile-heading-font: "Inter", sans-serif;
+  --profile-button-bg: #111111;
+  --profile-button-fg: #ffffff;
+  --profile-button-radius: 0.75rem;
+  --profile-button-border: none;
+  --profile-accent: #6d28d9;
+  --profile-max-width: 640px;
+  --profile-animation-speed: 200ms;
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.7 0.18 265);
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.7 0.18 265);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* Shared dashboard chrome */
+.app-shell {
+  --shell-sidebar: #ffffff;
+  --shell-surface: #ffffff;
+  --shell-page: #f7f9fc;
+  --shell-ink: #172033;
+  --shell-muted: #6d7787;
+  background: var(--shell-page);
+  color: var(--shell-ink);
+}
+
+.app-shell-sidebar {
+  width: 15rem;
+  border-color: #e7ebf1;
+  background: var(--shell-sidebar);
+}
+
+.app-shell-brand {
+  border-color: #e7ebf1;
+}
+
+.app-shell-brand-title {
+  color: var(--shell-ink);
+}
+
+.app-shell-brand-title span {
+  color: var(--shell-muted);
+  font-weight: 500;
+}
+
+.app-shell-nav {
+  padding: 0.9rem 0.75rem;
+}
+
+.app-shell-nav-item {
+  min-height: 2.45rem;
+  border-radius: 0.55rem;
+}
+
+.app-shell-nav-item:not(.app-shell-nav-item-active):hover {
+  color: var(--shell-ink);
+}
+
+.app-shell-nav-item-active {
+  box-shadow: 0 0.3rem 0.75rem rgb(59 100 214 / 18%);
+}
+
+.app-shell-header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  border-color: #e7ebf1;
+  background: rgb(255 255 255 / 90%);
+  backdrop-filter: blur(14px);
+}
+
+.app-shell-main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  animation: dashboard-enter 280ms ease-out both;
+}
+
+.app-shell-user {
+  color: var(--shell-muted);
+}
+
+/* Settings tabs stay readable when the content column becomes narrow. */
+.app-shell-main nav.grid.w-full {
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: none;
+}
+
+@keyframes dashboard-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .app-shell-main {
+    padding: 1rem;
+  }
+}
