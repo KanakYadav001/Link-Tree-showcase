@@ -1,4 +1,13 @@
-const { Profile, Product, Order, Transaction } = require("../models");
+const {
+  Profile,
+  Product,
+  Order,
+  Transaction,
+  AnalyticsEvent,
+  Subscription,
+  Plan,
+  User,
+} = require("../models");
 const mongoose = require("mongoose");
 const asyncHandler = require("express-async-handler");
 const Razorpay = require("razorpay");
@@ -201,6 +210,7 @@ const processPaymentWebhook = asyncHandler(async (req, res) => {
   }
 
   const session = await mongoose.startSession();
+  let settledSubscription;
   try {
     await session.withTransaction(async () => {
       const transaction = await Transaction.findById(
@@ -214,35 +224,89 @@ const processPaymentWebhook = asyncHandler(async (req, res) => {
 
       if (transaction.status === "succeeded") return;
 
-      const order = await Order.findById(transaction.for).session(session);
-
-      if (!order) {
-        res.status(404);
-        throw new Error("Order not found");
-      }
-
-      for (const item of order.items) {
-        const product = await Product.findById(item.product).session(session);
-        if (!product) continue;
-
-        if (product.stock !== null) {
-          if (product.stock < item.quantity) {
-            throw new Error(`Insufficient stock for product ${product.title}`);
-          }
-          product.stock -= item.quantity;
-        }
-
-        product.salesCount += item.quantity;
-        await product.save({ session });
-      }
-
-      order.paymentStatus = "paid";
-      await order.save({ session });
-
       transaction.paymentId = razorpayPaymentId;
       transaction.signature = signature;
       transaction.status = "succeeded";
       await transaction.save({ session });
+
+      if (transaction.onModel === "Subscription") {
+        const subscription = await Subscription.findById(
+          transaction.for,
+        ).session(session);
+        if (!subscription) {
+          res.status(404);
+          throw new Error("Subscription not found");
+        }
+        const plan = await Plan.findById(subscription.plan).session(session);
+        const user = await User.findById(subscription.user).session(session);
+        if (!plan || !user) {
+          res.status(404);
+          throw new Error("Subscription plan or user not found");
+        }
+
+        await Subscription.updateMany(
+          {
+            user: user._id,
+            _id: { $ne: subscription._id },
+            status: { $in: ["active", "trialing", "past_due"] },
+          },
+          {
+            $set: {
+              status: "cancelled",
+              autoRenew: false,
+              cancelledAt: new Date(),
+            },
+          },
+          { session },
+        );
+        subscription.status = "active";
+        subscription.currentPeriodStart = new Date();
+        await subscription.save({ session });
+        user.subscription.activePlan = plan._id;
+        user.subscription.activeSubscription = subscription._id;
+        user.subscription.tier = plan.tier;
+        await user.save({ session });
+        settledSubscription = subscription;
+      } else {
+        const order = await Order.findById(transaction.for).session(session);
+
+        if (!order) {
+          res.status(404);
+          throw new Error("Order not found");
+        }
+
+        for (const item of order.items) {
+          const product = await Product.findById(item.product).session(session);
+          if (!product) continue;
+
+          if (product.stock !== null) {
+            if (product.stock < item.quantity) {
+              throw new Error(
+                `Insufficient stock for product ${product.title}`,
+              );
+            }
+            product.stock -= item.quantity;
+          }
+
+          product.salesCount += item.quantity;
+          await product.save({ session });
+        }
+
+        order.paymentStatus = "paid";
+        await order.save({ session });
+
+        await AnalyticsEvent.create(
+          order.items.map((item) => ({
+            profile: order.profile,
+            product: item.product,
+            type: "purchase",
+            quantity: item.quantity,
+            occurredAt: new Date(),
+            device: "unknown",
+          })),
+          { session },
+        );
+      }
     });
   } finally {
     await session.endSession();
@@ -250,8 +314,16 @@ const processPaymentWebhook = asyncHandler(async (req, res) => {
 
   res.json({
     status: "success",
-    orderId: existingTransaction.for,
+    orderId:
+      existingTransaction.onModel === "Order"
+        ? existingTransaction.for
+        : undefined,
+    subscriptionId: settledSubscription?._id,
     transactionId: existingTransaction._id,
+    tier: settledSubscription
+      ? (await Plan.findById(settledSubscription.plan).select("tier").lean())
+          ?.tier
+      : undefined,
   });
 });
 

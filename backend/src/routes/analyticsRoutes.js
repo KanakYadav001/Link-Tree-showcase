@@ -1,16 +1,16 @@
-const express = require('express');
-const { requireAuth } = require('../middleware/auth');
-const { notImplemented } = require('../utils/notImplemented');
+const express = require("express");
+const { requireAuth } = require("../middleware/auth");
+const {
+  recordEvent,
+  getAnalyticsOverview,
+  getDailyAnalytics,
+} = require("../controllers/analyticsController");
 
 const router = express.Router();
 
-
-
+router.post("/events", recordEvent);
 router.use(requireAuth);
-
-
-router.post('/events', notImplemented('ingest AnalyticsEvent'));
-router.get('/', notImplemented('get AnalyticsDailyStats for req.user'));
-router.get('/daily', notImplemented('list daily AnalyticsDailyStats for req.user'));
+router.get("/", getAnalyticsOverview);
+router.get("/daily", getDailyAnalytics);
 
 module.exports = router;

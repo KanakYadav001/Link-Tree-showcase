@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Briefcase, CheckCircle, Download, Eye, LoaderCircle, Mail, Phone, PhoneCall, Plus, Search, UserPlus, Users, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,30 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { leadApi } from "@/services/api";
 
 const STATUS_OPTIONS = ["new", "contacted", "converted", "archived"];
 const SOURCE_LABELS = { contact_form: "Contact form", booking_form: "Booking form", whatsapp_cta: "WhatsApp CTA" };
-const MOCK_LEADS = [
-  { _id: "lead-1", profile: "profile-demo", owner: "user-demo", name: "Rahul Sharma", email: "rahul@gmail.com", phone: "+91 9876543210", message: "Needs a portfolio website before August.", source: "contact_form", relatedProduct: null, status: "new", notes: [{ author: "Team Lead", body: "Needs a portfolio website before August.", createdAt: "2026-07-24T09:30:00.000Z" }], createdAt: "2026-07-24T09:30:00.000Z", updatedAt: "2026-07-24T09:30:00.000Z" },
-  { _id: "lead-2", profile: "profile-demo", owner: "user-demo", name: "Priya Gupta", email: "priya@gmail.com", phone: "+91 9876501234", message: "Waiting for quotation approval.", source: "booking_form", relatedProduct: null, status: "contacted", notes: [{ author: "Team Lead", body: "Sent the quotation and followed up by phone.", createdAt: "2026-07-22T14:00:00.000Z" }], createdAt: "2026-07-22T14:00:00.000Z", updatedAt: "2026-07-22T14:00:00.000Z" },
-  { _id: "lead-3", profile: "profile-demo", owner: "user-demo", name: "Aman Verma", email: "aman@gmail.com", phone: "+91 9123456789", message: "Project confirmed successfully.", source: "whatsapp_cta", relatedProduct: null, status: "converted", notes: [{ author: "Team Lead", body: "Project confirmed successfully.", createdAt: "2026-07-18T11:15:00.000Z" }], createdAt: "2026-07-18T11:15:00.000Z", updatedAt: "2026-07-18T11:15:00.000Z" },
-  { _id: "lead-4", profile: "profile-demo", owner: "user-demo", name: "Neha Kapoor", email: "neha@example.com", phone: "+91 9988776655", message: "Asked to reconnect next quarter.", source: "contact_form", relatedProduct: null, status: "archived", notes: [], createdAt: "2026-07-12T08:00:00.000Z", updatedAt: "2026-07-12T08:00:00.000Z" },
-];
-
-function loadMockLeads() {
-  return new Promise((resolve) => window.setTimeout(() => resolve(MOCK_LEADS.map((lead) => ({ ...lead, notes: [...lead.notes] }))), 350));
-}
 
 const formatDate = (date) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(date));
 const labelFor = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 const getInitials = (name) => name.split(" ").map((word) => word[0]).join("").slice(0, 2);
 const statusVariant = (status) => ({ new: "warning", contacted: "secondary", converted: "success", archived: "outline" }[status] || "outline");
 
-function downloadCsv(leads) {
-  const headers = ["Name", "Email", "Phone", "Source", "Status", "Created at"];
-  const rows = leads.map((lead) => [lead.name, lead.email || "", lead.phone || "", SOURCE_LABELS[lead.source], lead.status, lead.createdAt]);
-  const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+function downloadCsv(blob) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = "leads.csv";
@@ -50,12 +38,17 @@ export default function LeadsPage() {
   const [noteDraft, setNoteDraft] = useState("");
   const [notice, setNotice] = useState("");
 
-  const fetchLeads = () => {
+  const fetchLeads = useCallback(() => {
     setIsLoading(true);
     setError("");
-    loadMockLeads().then(setLeads).catch(() => setError("We could not load your leads. Please try again.")).finally(() => setIsLoading(false));
-  };
-  useEffect(() => fetchLeads(), []);
+    leadApi.getLeads({ search, status: statusFilter, source: sourceFilter, page: 1, limit: 100 })
+      .then((response) => {
+        setLeads(response.leads || []);
+      })
+      .catch((requestError) => setError(requestError.message || "We could not load your leads. Please try again."))
+      .finally(() => setIsLoading(false));
+  }, [search, statusFilter, sourceFilter]);
+  useEffect(() => fetchLeads(), [fetchLeads]);
 
   const selectedLead = leads.find((lead) => lead._id === selectedLeadId) || null;
   const filteredLeads = useMemo(() => leads.filter((lead) => {
@@ -64,28 +57,47 @@ export default function LeadsPage() {
     return matchesSearch && (statusFilter === "all" || lead.status === statusFilter) && (sourceFilter === "all" || lead.source === sourceFilter);
   }), [leads, search, sourceFilter, statusFilter]);
 
-  const updateStatus = (lead, nextStatus) => {
+  const updateStatus = async (lead, nextStatus) => {
     if (lead.status === nextStatus) return;
+    const previousStatus = lead.status;
     setPendingIds((current) => [...current, lead._id]);
     setLeads((current) => current.map((item) => item._id === lead._id ? { ...item, status: nextStatus, updatedAt: new Date().toISOString() } : item));
-    window.setTimeout(() => {
-      setPendingIds((current) => current.filter((id) => id !== lead._id));
+    try {
+      const response = await leadApi.updateStatus(lead._id, nextStatus);
+      setLeads((current) => current.map((item) => item._id === lead._id ? response.lead : item));
       setNotice(`${lead.name} moved to ${labelFor(nextStatus)}.`);
       window.setTimeout(() => setNotice(""), 2500);
-    }, 500);
+    } catch (requestError) {
+      setLeads((current) => current.map((item) => item._id === lead._id ? { ...item, status: previousStatus } : item));
+      setError(requestError.message || "Unable to update this lead.");
+    } finally {
+      setPendingIds((current) => current.filter((id) => id !== lead._id));
+    }
   };
 
-  const addNote = () => {
+  const addNote = async () => {
     const body = noteDraft.trim();
     if (!selectedLead || !body) return;
-    const note = { author: "Team Lead", body, createdAt: new Date().toISOString() };
-    setLeads((current) => current.map((lead) => lead._id === selectedLead._id ? { ...lead, notes: [...lead.notes, note], updatedAt: note.createdAt } : lead));
-    setNoteDraft("");
+    try {
+      const response = await leadApi.addNote(selectedLead._id, body);
+      setLeads((current) => current.map((lead) => lead._id === selectedLead._id ? response.lead : lead));
+      setNoteDraft("");
+    } catch (requestError) {
+      setError(requestError.message || "Unable to add this note.");
+    }
   };
+
+  async function exportFilteredLeads() {
+    try {
+      downloadCsv(await leadApi.exportCsv({ search, status: statusFilter, source: sourceFilter }));
+    } catch (requestError) {
+      setError(requestError.message || "Unable to export leads.");
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><h1 className="text-3xl font-bold tracking-tight">Leads</h1><p className="mt-2 text-muted-foreground">Manage inquiries and booking requests from your visitors.</p></div><Button variant="outline" className="gap-2" onClick={() => downloadCsv(filteredLeads)} disabled={!filteredLeads.length || isLoading}><Download className="h-4 w-4" /> Export CSV</Button></div>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><h1 className="text-3xl font-bold tracking-tight">Leads</h1><p className="mt-2 text-muted-foreground">Manage inquiries and booking requests from your visitors.</p></div><Button variant="outline" className="gap-2" onClick={exportFilteredLeads} disabled={!filteredLeads.length || isLoading}><Download className="h-4 w-4" /> Export CSV</Button></div>
       {notice && <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">{[["Total Leads", leads.length, Users, "text-primary"], ["New", leads.filter((lead) => lead.status === "new").length, UserPlus, "text-amber-600"], ["Contacted", leads.filter((lead) => lead.status === "contacted").length, PhoneCall, "text-blue-600"], ["Converted", leads.filter((lead) => lead.status === "converted").length, CheckCircle, "text-emerald-600"]].map(([title, count, Icon, color]) => <Card key={title}><CardContent className="flex items-center justify-between p-6"><div><p className="text-sm text-muted-foreground">{title}</p><h2 className="mt-2 text-3xl font-bold">{count}</h2></div><Icon className={`h-6 w-6 ${color}`} /></CardContent></Card>)}</div>
       <Card><CardHeader><CardTitle>Search and filter leads</CardTitle></CardHeader><CardContent className="space-y-4"><div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email, phone or message" className="pl-10" /></div><div className="grid gap-3 sm:grid-cols-2"><select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="all">All statuses</option>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{labelFor(status)}</option>)}</select><select aria-label="Filter by source" value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="all">All sources</option>{Object.entries(SOURCE_LABELS).map(([source, label]) => <option key={source} value={source}>{label}</option>)}</select></div></CardContent></Card>

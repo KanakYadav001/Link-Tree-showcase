@@ -12,6 +12,15 @@ import { publicApi } from '@/services/api';
 
 const SOCIAL_ICONS = { instagram: Link2, facebook: Link2, youtube: Play, linkedin: Link2, x: Link2, pinterest: Link2, telegram: Send, whatsapp: MessageCircle, email: Mail, phone: Phone, website: Globe2, spotify: Music2, github: Link2 };
 
+function getAnalyticsSessionId() {
+  const key = 'linktree-analytics-session';
+  const existing = window.sessionStorage.getItem(key);
+  if (existing) return existing;
+  const created = crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  window.sessionStorage.setItem(key, created);
+  return created;
+}
+
 function isLinkActive(link, now = new Date()) {
   const starts = !link.scheduledStart || new Date(link.scheduledStart) <= now;
   const ends = !link.scheduledEnd || new Date(link.scheduledEnd) >= now;
@@ -87,9 +96,23 @@ function PublicProfileContent({ data }) {
   const blocks = (data.contentBlocks || []).filter((block) => block.isVisible).sort((a, b) => a.order - b.order);
   const hasProductBlock = blocks.some((block) => block.type === 'product');
 
+  useEffect(() => {
+    const common = { profileSlug: data.profile.slug, sessionId: getAnalyticsSessionId(), referrer: document.referrer || null, device: window.innerWidth < 640 ? 'mobile' : 'desktop' };
+    void publicApi.recordAnalyticsEvent({ ...common, type: 'page_view' }).catch(() => {});
+    data.products.forEach((product) => {
+      void publicApi.recordAnalyticsEvent({ ...common, type: 'product_view', productId: product._id }).catch(() => {});
+    });
+  }, [data.profile.slug, data.products]);
+
   function trackClick(type, id) {
     setTrackedClicks((count) => count + 1);
-    window.setTimeout(() => { void type; void id; }, 0);
+    const eventType = type === 'link' ? 'link_click' : type === 'product' ? 'product_click' : type === 'lead' ? 'lead_submitted' : null;
+    if (eventType) {
+      const payload = { profileSlug: data.profile.slug, type: eventType, sessionId: getAnalyticsSessionId(), referrer: document.referrer || null, device: window.innerWidth < 640 ? 'mobile' : 'desktop' };
+      if (type === 'link') payload.linkId = id;
+      if (type === 'product') payload.productId = id;
+      void publicApi.recordAnalyticsEvent(payload).catch(() => {});
+    }
   }
 
   return <div className="mx-auto flex min-h-svh flex-col items-center gap-7 px-4 py-6 sm:py-12" style={{ maxWidth: layout.maxWidth }}>

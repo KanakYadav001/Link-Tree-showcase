@@ -36,6 +36,10 @@ const createLink = async (req, res) => {
       iconKey,
       thumbnailUrl,
       description,
+      isPinned,
+      isFeatured,
+      isHidden,
+      order,
       scheduledStart,
       scheduledEnd,
     } = req.body;
@@ -45,6 +49,10 @@ const createLink = async (req, res) => {
       return res.status(404).json({ message: "Need Profile to create link" });
     }
 
+    const lastLink = await Link.findOne({ profile: profile._id })
+      .sort({ order: -1 })
+      .select("order")
+      .lean();
     const link = await Link.create({
       profile: profile._id,
       title,
@@ -55,7 +63,10 @@ const createLink = async (req, res) => {
       description,
       scheduledStart: scheduledStart ? new Date(scheduledStart) : null,
       scheduledEnd: scheduledEnd ? new Date(scheduledEnd) : null,
-      order: 0,
+      isPinned: Boolean(req.body.isPinned),
+      isFeatured: Boolean(req.body.isFeatured),
+      isHidden: Boolean(req.body.isHidden),
+      order: Number.isInteger(order) ? order : (lastLink?.order ?? -1) + 1,
     });
 
     res.status(201).json({ message: "Link created successfully", link });
@@ -236,13 +247,11 @@ const uploadLinkThumbnail = asyncHandler(async (req, res) => {
 
   link.thumbnailUrl = uploadResult.url;
   await link.save();
-  res
-    .status(200)
-    .json({
-      message: "Link thumbnail uploaded successfully",
-      imageUrl: uploadResult.url,
-      link,
-    });
+  res.status(200).json({
+    message: "Link thumbnail uploaded successfully",
+    imageUrl: uploadResult.url,
+    link,
+  });
 });
 
 module.exports = {

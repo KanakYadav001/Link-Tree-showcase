@@ -43,7 +43,7 @@ const leadSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["new", "contacted", "converted", "closed"],
+      enum: ["new", "contacted", "converted", "archived"],
       default: "new",
       index: true,
     },

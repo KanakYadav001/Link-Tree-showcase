@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Clipboard, Globe2, KeyRound, Mail, UserRound, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { profileApi, subscriptionApi } from '@/services/api';
 
 const TABS = [
   { value: 'account', label: 'Account', icon: UserRound },
@@ -20,7 +21,7 @@ const PLANS = [
   { _id: 'plan-business', code: 'business_india', name: 'Business', tier: 'business', billingOptions: [{ cycle: 'monthly', price: 1299, currency: 'INR' }, { cycle: 'yearly', price: 12990, currency: 'INR' }], features: { links: 'Unlimited links', analytics: 'Advanced + exports', products: 'Products & orders', domain: 'Custom domain + team' } },
 ];
 
-const INITIAL_ACCOUNT = { fullName: 'Team Lead', username: 'teamlead', email: 'hello@example.com' };
+const INITIAL_ACCOUNT = { fullName: '', username: '', email: '' };
 const INITIAL_SUBSCRIPTION = { plan: PLANS[1], status: 'active', cycle: 'monthly', currentPeriodEnd: '2026-10-31T00:00:00.000Z', autoRenew: true };
 const INITIAL_DOMAIN = { _id: 'domain-1', profile: 'profile-demo', domain: 'aaravmehta.studio', verificationStatus: 'verified', verificationToken: null, verifiedAt: '2026-09-25T00:00:00.000Z', dnsRecords: [] };
 
@@ -51,11 +52,41 @@ export default function SettingsPage() {
   const [passwordMessage, setPasswordMessage] = useState('');
   const [domainState, setDomainState] = useState('idle');
   const [notice, setNotice] = useState('');
+  const [accountState, setAccountState] = useState('loading');
 
-  function saveAccount(event) {
+  useEffect(() => {
+    Promise.allSettled([profileApi.getProfile(), subscriptionApi.getSubscription()]).then(([profileResult, subscriptionResult]) => {
+      if (profileResult.status === 'fulfilled' && profileResult.value.profile) {
+        const profile = profileResult.value.profile;
+        const owner = profile.owner || {};
+        setAccount({
+          fullName: profile.displayName || owner.fullName || '',
+          username: profile.slug || owner.username || '',
+          email: owner.email || '',
+        });
+        setAccountState('ready');
+      } else {
+        setAccountState('error');
+      }
+      if (subscriptionResult.status === 'fulfilled' && subscriptionResult.value.subscription) {
+        setSubscription({ ...subscriptionResult.value.subscription, plan: subscriptionResult.value.plan || subscriptionResult.value.subscription.plan || PLANS[0] });
+      }
+    });
+  }, []);
+
+  async function saveAccount(event) {
     event.preventDefault();
     setSaveState('saving');
-    window.setTimeout(() => { setSaveState('saved'); setNotice('Account details saved locally.'); }, 450);
+    try {
+      const response = await profileApi.updateProfile({ displayName: account.fullName.trim(), slug: account.username.trim().toLowerCase() });
+      const profile = response.profile || {};
+      setAccount((current) => ({ ...current, fullName: profile.displayName || current.fullName, username: profile.slug || current.username }));
+      setSaveState('saved');
+      setNotice('Account details saved.');
+    } catch (error) {
+      setSaveState('error');
+      setNotice(error.message || 'Unable to save account details.');
+    }
   }
 
   function updatePassword(event) {
@@ -66,10 +97,25 @@ export default function SettingsPage() {
     setPasswords({ current: '', next: '', confirm: '' });
   }
 
-  function choosePlan(plan) {
+  async function choosePlan(plan) {
     if (plan.tier === subscription.plan.tier) return;
-    setSubscription((current) => ({ ...current, plan, cycle: plan.tier === 'free' ? 'free' : billingCycle }));
-    setNotice(`${plan.name} selected. Payment checkout will be connected later.`);
+    if (plan.tier === 'free') {
+      try {
+        const response = await subscriptionApi.cancel();
+        setSubscription((current) => ({ ...current, ...(response.subscription || {}), plan: PLANS[0], status: 'cancelled', autoRenew: false }));
+        setNotice('Subscription cancelled and the free plan is active.');
+      } catch (error) {
+        setNotice(error.message || 'Unable to cancel the subscription.');
+      }
+      return;
+    }
+    setNotice('Creating secure subscription checkout...');
+    try {
+      const response = await subscriptionApi.upgrade({ planCode: plan.code, cycle: billingCycle });
+      setNotice(response.message || 'Subscription checkout created. Complete payment to activate the plan.');
+    } catch (error) {
+      setNotice(error.message || 'Unable to create subscription checkout.');
+    }
   }
 
   function connectDomain(event) {
@@ -102,7 +148,7 @@ export default function SettingsPage() {
     <div className="grid items-start gap-6 lg:grid-cols-[190px_minmax(0,1fr)]">
       <nav className="grid w-full grid-cols-2 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-4 lg:sticky lg:top-6 lg:flex lg:flex-col lg:rounded-none lg:bg-transparent lg:p-0">{TABS.map((tab) => <TabButton key={tab.value} tab={tab} active={activeTab === tab.value} onClick={() => { setActiveTab(tab.value); setNotice(''); }} />)}</nav>
       <div className="min-w-0">
-        {activeTab === 'account' && <Card><CardHeader><CardTitle>Account details</CardTitle><CardDescription>Your identity and sign-in email.</CardDescription></CardHeader><form onSubmit={saveAccount}><CardContent className="grid gap-4 sm:grid-cols-2"><FormField label="Full name" htmlFor="settings-name"><Input id="settings-name" value={account.fullName} onChange={(event) => setAccount((current) => ({ ...current, fullName: event.target.value }))} /></FormField><FormField label="Username" htmlFor="settings-username" hint="Used in your public profile URL."><Input id="settings-username" value={account.username} onChange={(event) => setAccount((current) => ({ ...current, username: event.target.value }))} /></FormField><FormField label="Email address" htmlFor="settings-email" hint="Email changes will require verification."><div className="relative"><Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="settings-email" className="pl-9" type="email" value={account.email} onChange={(event) => setAccount((current) => ({ ...current, email: event.target.value }))} /></div></FormField></CardContent><CardFooter className="justify-end"><Button type="submit" disabled={saveState === 'saving'}>{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved' : 'Save changes'}</Button></CardFooter></form></Card>}
+        {activeTab === 'account' && <Card><CardHeader><CardTitle>Account details</CardTitle><CardDescription>{accountState === 'loading' ? 'Loading your account details...' : 'Your identity and sign-in email.'}</CardDescription></CardHeader><form onSubmit={saveAccount}><CardContent className="grid gap-4 sm:grid-cols-2"><FormField label="Full name" htmlFor="settings-name"><Input id="settings-name" value={account.fullName} onChange={(event) => setAccount((current) => ({ ...current, fullName: event.target.value }))} disabled={accountState === 'loading'} /></FormField><FormField label="Username" htmlFor="settings-username" hint="Used in your public profile URL."><Input id="settings-username" value={account.username} onChange={(event) => setAccount((current) => ({ ...current, username: event.target.value }))} disabled={accountState === 'loading'} /></FormField><FormField label="Email address" htmlFor="settings-email" hint="Email changes will require verification."><div className="relative"><Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="settings-email" className="pl-9" type="email" value={account.email} readOnly disabled={accountState === 'loading'} /></div></FormField></CardContent><CardFooter className="justify-end"><Button type="submit" disabled={saveState === 'saving' || accountState !== 'ready'}>{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved' : 'Save changes'}</Button></CardFooter></form></Card>}
 
         {activeTab === 'password' && <Card><CardHeader><CardTitle>Change password</CardTitle><CardDescription>Use a unique password to protect your account.</CardDescription></CardHeader><form onSubmit={updatePassword}><CardContent className="space-y-4"><FormField label="Current password" htmlFor="current-password"><Input id="current-password" type="password" value={passwords.current} onChange={updatePasswordField('current')} /></FormField><FormField label="New password" htmlFor="new-password"><Input id="new-password" type="password" value={passwords.next} onChange={updatePasswordField('next')} /></FormField><FormField label="Confirm new password" htmlFor="confirm-password"><Input id="confirm-password" type="password" value={passwords.confirm} onChange={updatePasswordField('confirm')} /></FormField>{passwordMessage && <p className="text-sm text-muted-foreground" role="status">{passwordMessage}</p>}</CardContent><CardFooter className="justify-end"><Button type="submit">Update password</Button></CardFooter></form></Card>}
 

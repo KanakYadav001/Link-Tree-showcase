@@ -129,10 +129,30 @@ export default function LinksPage() {
     return nextErrors;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (Object.keys(validateForm()).length) return;
     const nextLink = { ...form, title: form.title.trim(), url: form.url.trim(), description: form.description.trim(), _id: editingId || `draft-${Date.now()}`, clickCount: editingId ? links.find((link) => link._id === editingId)?.clickCount || 0 : 0, order: editingId ? links.find((link) => link._id === editingId)?.order ?? links.length : links.length };
+    if (!editingId) {
+      setSaveState('saving');
+      setActionError('');
+      try {
+        const created = await createLink(toLinkPayload(nextLink));
+        let savedLink = normalizeLink(created, links.length);
+        if (nextLink.thumbnailFile) {
+          savedLink = normalizeLink(await uploadLinkThumbnail(savedLink._id, nextLink.thumbnailFile), links.length);
+        }
+        const nextLinks = [...links, savedLink];
+        setLinks(nextLinks);
+        setSavedLinks(nextLinks);
+        setSaveState('saved');
+        setDialogOpen(false);
+      } catch (requestError) {
+        setActionError(requestError.status === 401 ? 'Your session has expired. Sign in again to create a link.' : requestError.message);
+        setSaveState('error');
+      }
+      return;
+    }
     setLinks((current) => editingId ? current.map((link) => link._id === editingId ? { ...link, ...nextLink } : link) : [...current, nextLink]);
     setSaveState('idle');
     setDialogOpen(false);

@@ -1,12 +1,18 @@
-const express = require('express');
-const { requireAuth } = require('../middleware/auth');
-const { notImplemented } = require('../utils/notImplemented');
+const express = require("express");
+const { requireAuth } = require("../middleware/auth");
+const {
+  listLeads,
+  updateLeadStatus,
+  addLeadNote,
+  exportLeads,
+} = require("../controllers/leadController");
 
 const router = express.Router();
 
 router.use(requireAuth);
-router.get('/', notImplemented('list Leads for req.user'));
-router.patch('/:id/status', notImplemented('update Lead.status'));
-router.post('/:id/notes', notImplemented('push a note onto Lead.notes'));
+router.get("/export", exportLeads);
+router.get("/", listLeads);
+router.patch("/:id/status", updateLeadStatus);
+router.post("/:id/notes", addLeadNote);
 
 module.exports = router;

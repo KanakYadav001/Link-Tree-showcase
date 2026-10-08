@@ -12,6 +12,8 @@ const teamMemberSchema = new Schema(
 
     invitedAt: { type: Date, default: Date.now },
     acceptedAt: { type: Date, default: null },
+    inviteTokenHash: { type: String, select: false, default: null },
+    inviteExpiresAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

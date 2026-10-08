@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Eye, Globe, Laptop, MousePointerClick, Package, RefreshCw, Smartphone, Tablet, TrendingUp, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { getMockAnalytics, PERIODS } from './analyticsMock';
+import { analyticsApi } from '@/services/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +14,7 @@ const METRICS = [
 ];
 
 const DEVICE_ICONS = { Mobile: Smartphone, Desktop: Laptop, Tablet };
+const PERIODS = ['Today', '7 Days', '30 Days', '90 Days'];
 
 function dateLabel(value, options = { month: 'short', day: 'numeric' }) {
   return new Intl.DateTimeFormat('en-IN', options).format(new Date(`${value}T00:00:00`));
@@ -57,28 +58,33 @@ function AnalyticsState({ state, onRetry }) {
 /** /dashboard/analytics — API-ready analytics overview backed by local rollup-shaped mocks. */
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState('30 Days');
-  const [state, setState] = useState('ready');
+  const [state, setState] = useState('loading');
+  const [analytics, setAnalytics] = useState(null);
   const [selectedPoint, setSelectedPoint] = useState(null);
-  const hasMounted = useRef(false);
-  const analytics = useMemo(() => getMockAnalytics(period), [period]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    if (!hasMounted.current) {
-      hasMounted.current = true;
-      return undefined;
-    }
+    let isCurrent = true;
     setState('loading');
-    const timeout = window.setTimeout(() => setState(analytics?.daily?.length ? 'ready' : 'empty'), 260);
-    return () => window.clearTimeout(timeout);
-  }, [analytics]);
+    setSelectedPoint(null);
+    Promise.all([analyticsApi.getOverview(period), analyticsApi.getDaily(period)])
+      .then(([overview, daily]) => {
+        if (!isCurrent) return;
+        setAnalytics({ ...overview, daily: daily.daily || overview.daily || [] });
+        setState('ready');
+      })
+      .catch(() => {
+        if (isCurrent) setState('error');
+      });
+    return () => { isCurrent = false; };
+  }, [period, refreshKey]);
 
   function refresh() {
-    setSelectedPoint(null);
-    setState('loading');
-    window.setTimeout(() => setState(analytics?.daily?.length ? 'ready' : 'empty'), 260);
+    setRefreshKey((current) => current + 1);
   }
 
   const summary = useMemo(() => {
+    if (!analytics?.daily?.length) return { highest: 0, average: 0 };
     const visits = analytics.daily.map((point) => point.totalVisits);
     return { highest: Math.max(...visits), average: Math.round(visits.reduce((total, value) => total + value, 0) / visits.length) };
   }, [analytics]);

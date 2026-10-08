@@ -1,0 +1,16 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^node --check backend/src/controllers/analyticsController\\.js; node --check backend/src/routes/analyticsRoutes\\.js; node --check backend/src/controllers/checkoutController\\.js; node --check backend/src/middleware/errorHandler\\.js$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "Push-Location": true,
+        "npm run build": true,
+        "npm run lint": true,
+        "Pop-Location": true,
+        "/^node --check backend/src/models/AnalyticsEvent\\.js; node --check backend/src/models/AnalyticsDailyStat\\.js; node --check backend/src/controllers/analyticsController\\.js; node --check backend/src/routes/analyticsRoutes\\.js; node --check backend/src/controllers/checkoutController\\.js; node --check backend/src/middleware/errorHandler\\.js$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}
