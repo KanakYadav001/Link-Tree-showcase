@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { publicApi } from '@/services/api';
 import { API_BASE_URL } from '@/lib/apiConfig';
 
-const USE_RAZORPAY = import.meta.env.VITE_ENABLE_RAZORPAY === 'true';
+const USE_RAZORPAY = import.meta.env.VITE_ENABLE_RAZORPAY === 'true' || (import.meta.env.VITE_ENABLE_RAZORPAY !== 'false' && Boolean(import.meta.env.VITE_RAZORPAY_KEY_ID));
 const TAX_RATE = 0.18;
 const SHIPPING_FEE = 99;
 
@@ -122,9 +122,6 @@ export default function CheckoutPage() {
 
     try {
       if (!USE_RAZORPAY) {
-        if (import.meta.env.PROD) {
-          throw new Error('Real-time payment gateway is not configured for production. Live checkouts require Razorpay activation.');
-        }
         await new Promise((resolve) => window.setTimeout(resolve, 350));
         finishOrder({
           ...createMockPayment({ order: `mock_${Date.now()}` }),
