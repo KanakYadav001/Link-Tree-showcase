@@ -80,7 +80,10 @@ function Preview({ block }) {
 }
 
 function ConfigFields({ block, onChange }) {
-  const update = (field, value) => onChange({ ...block.config, [field]: value });
+  const update = (field, value) => {
+    const nextValue = field === 'videoUrl' ? toEmbedUrl(value) : value;
+    onChange({ ...block.config, [field]: nextValue });
+  };
   const field = (name, label, placeholder, multiline = false) => <FormField label={label} htmlFor={`block-${name}`}><>{multiline ? <Textarea id={`block-${name}`} value={configValue(block, name)} onChange={(event) => update(name, event.target.value)} placeholder={placeholder} rows={4} /> : <Input id={`block-${name}`} value={configValue(block, name)} onChange={(event) => update(name, event.target.value)} placeholder={placeholder} />}</></FormField>;
   if (block.type === 'about') return <>{field('heading', 'Heading', 'About this page')}{field('body', 'Body', 'Tell visitors about yourself or your work.', true)}</>;
   if (block.type === 'featured_links') return <>{field('heading', 'Heading', 'Featured link')}{field('description', 'Description', 'What should visitors know?')}{field('url', 'Destination URL', 'https://example.com')}</>;
@@ -88,7 +91,7 @@ function ConfigFields({ block, onChange }) {
   if (block.type === 'product') return <>{field('heading', 'Heading', 'Featured products')}<FormField label="Products" htmlFor="block-products"><select id="block-products" multiple value={block.config?.productIds || []} onChange={(event) => onChange({ ...block.config, productIds: Array.from(event.target.selectedOptions, (option) => option.value) })} className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">{MOCK_PRODUCTS.map((product) => <option key={product._id} value={product._id}>{product.title} ({product.price})</option>)}</select></FormField></>;
   if (block.type === 'contact_form') return <>{field('heading', 'Heading', 'Get in touch')}{field('description', 'Description', 'Have a question? Send a message.')}</>;
   if (block.type === 'gallery') return <>{field('heading', 'Heading', 'Latest work')}<FormField label="Image URLs" htmlFor="block-images" hint="One https:// image URL per line."><Textarea id="block-images" value={(block.config?.images || []).join('\n')} onChange={(event) => update('images', event.target.value.split('\n').map((value) => value.trim()).filter(Boolean))} rows={4} /></FormField></>;
-  if (block.type === 'video') return <>{field('heading', 'Heading', 'Watch next')}{field('videoUrl', 'Embed URL', 'https://www.youtube.com/embed/...')}{field('caption', 'Caption', 'A quick look behind the scenes.')}</>;
+  if (block.type === 'video') return <>{field('heading', 'Heading', 'Watch next')}{field('videoUrl', 'Video URL (YouTube or Vimeo)', 'Paste YouTube link, live stream, or Vimeo URL')}{field('caption', 'Caption', 'A quick look behind the scenes.')}</>;
   if (block.type === 'testimonial') return <>{field('quote', 'Quote', 'What did your customer say?', true)}{field('name', 'Name', 'Customer name')}{field('role', 'Role or company', 'Founder, Company')}</>;
   if (block.type === 'event') return <>{field('heading', 'Heading', 'Frequently asked questions')}{field('question', 'Question', 'What do you offer?')}{field('answer', 'Answer', 'Add a clear answer.', true)}</>;
   return <>{field('heading', 'Heading', 'Let us work together')}{field('description', 'Description', 'Book a short intro call.')}{field('buttonLabel', 'Button label', 'Book a call')}{field('url', 'Booking URL', 'https://cal.com/...')}</>;
