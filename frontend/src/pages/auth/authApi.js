@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '@/lib/apiConfig';
+import { API_BASE_URL } from "@/lib/apiConfig";
 
 export async function submitAuthRequest(path, payload) {
   const response = await fetch(`${API_BASE_URL}/auth/${path}`, {

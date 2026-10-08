@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '@/lib/apiConfig';
+import { API_BASE_URL } from "@/lib/apiConfig";
 
 /**
  * Centralized API service for Link Tree.
@@ -22,13 +22,21 @@ export async function request(path, options = {}) {
 
   // Cross-origin fallback: attach token from storage for browsers that block third-party cookies
   if (!headers.Authorization && !headers.authorization) {
-    const isAdminPath = typeof path === 'string' && (path.includes('/admin') || path.startsWith('admin'));
-    const adminToken = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('adminToken') : null;
-    const userToken = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+    const isAdminPath =
+      typeof path === "string" &&
+      (path.includes("/admin") || path.startsWith("admin"));
+    const adminToken =
+      typeof sessionStorage !== "undefined"
+        ? sessionStorage.getItem("adminToken")
+        : null;
+    const userToken =
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("token")
+        : null;
 
     if (isAdminPath && adminToken) {
       headers.Authorization = `Bearer ${adminToken}`;
-      headers['x-admin-token'] = adminToken;
+      headers["x-admin-token"] = adminToken;
     } else if (userToken) {
       headers.Authorization = `Bearer ${userToken}`;
     }
@@ -326,35 +334,35 @@ export const analyticsApi = {
 export const campaignApi = {
   getCampaigns: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return request(`/campaigns${query ? `?${query}` : ''}`).then(
-      (r) => r.campaigns || r
+    return request(`/campaigns${query ? `?${query}` : ""}`).then(
+      (r) => r.campaigns || r,
     );
   },
   createCampaign: (payload) =>
-    request('/campaigns', {
-      method: 'POST',
+    request("/campaigns", {
+      method: "POST",
       body: JSON.stringify(payload),
     }).then((r) => r.campaign || r),
   updateCampaign: (id, payload) =>
     request(`/campaigns/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(payload),
     }).then((r) => r.campaign || r),
-  archiveCampaign: (id) => request(`/campaigns/${id}`, { method: 'DELETE' }),
+  archiveCampaign: (id) => request(`/campaigns/${id}`, { method: "DELETE" }),
 };
 
 // ==========================================
 // 13. DOMAINS
 // ==========================================
 export const domainApi = {
-  getDomain: () => request('/domains').then((r) => r.domain || r),
+  getDomain: () => request("/domains").then((r) => r.domain || r),
   connectDomain: (domain) =>
-    request('/domains', {
-      method: 'POST',
+    request("/domains", {
+      method: "POST",
       body: JSON.stringify({ domain }),
     }),
-  verifyDomain: (id) => request(`/domains/${id}/verify`, { method: 'POST' }),
-  removeDomain: (id) => request(`/domains/${id}`, { method: 'DELETE' }),
+  verifyDomain: (id) => request(`/domains/${id}/verify`, { method: "POST" }),
+  removeDomain: (id) => request(`/domains/${id}`, { method: "DELETE" }),
 };
 
 // ==========================================
@@ -362,7 +370,7 @@ export const domainApi = {
 // ==========================================
 export const checkoutApi = {
   createOrder: (payload) =>
-    request('/checkout', { method: 'POST', body: JSON.stringify(payload) }),
+    request("/checkout", { method: "POST", body: JSON.stringify(payload) }),
 };
 
 // ==========================================
@@ -370,61 +378,61 @@ export const checkoutApi = {
 // ==========================================
 export const adminApi = {
   login: (payload) =>
-    request('/admin/login', { method: 'POST', body: JSON.stringify(payload) }),
-  logout: () => request('/admin/logout', { method: 'POST' }),
+    request("/admin/login", { method: "POST", body: JSON.stringify(payload) }),
+  logout: () => request("/admin/logout", { method: "POST" }),
   getUsers: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return request(`/admin/users${query ? `?${query}` : ''}`);
+    return request(`/admin/users${query ? `?${query}` : ""}`);
   },
-  suspendUser: (id, isSuspended = true, reason = '') =>
+  suspendUser: (id, isSuspended = true, reason = "") =>
     request(`/admin/users/${id}/suspend`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify({ isSuspended, reason }),
     }),
   getPendingThemesQueue: () =>
-    request('/admin/themes/queue').then((r) => r.themes || []),
+    request("/admin/themes/queue").then((r) => r.themes || []),
   approveTheme: (id, payload = {}) =>
     request(`/admin/themes/${id}/approve`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     }),
   rejectTheme: (id, notes) =>
     request(`/admin/themes/${id}/reject`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ notes }),
     }),
-  getPlans: () => request('/admin/plans').then((r) => r.plans || r || []),
+  getPlans: () => request("/admin/plans").then((r) => r.plans || r || []),
   getPlanById: (id) => request(`/admin/plans/${id}`),
   createPlan: (payload) =>
-    request('/admin/plans', {
-      method: 'POST',
+    request("/admin/plans", {
+      method: "POST",
       body: JSON.stringify(payload),
     }).then((r) => r.plan || r),
   updatePlan: (id, payload) =>
     request(`/admin/plans/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(payload),
     }).then((r) => r.plan || r),
-  deletePlan: (id) => request(`/admin/plans/${id}`, { method: 'DELETE' }),
+  deletePlan: (id) => request(`/admin/plans/${id}`, { method: "DELETE" }),
   getSupportTickets: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return request(`/admin/support-tickets${query ? `?${query}` : ''}`);
+    return request(`/admin/support-tickets${query ? `?${query}` : ""}`);
   },
   updateSupportTicket: (id, payload) =>
     request(`/admin/support-tickets/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(payload),
     }).then((r) => r.ticket || r),
   addSupportMessage: (id, message) =>
     request(`/admin/support-tickets/${id}/messages`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ message }),
     }),
   getAuditLogs: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return request(`/admin/audit-logs${query ? `?${query}` : ''}`);
+    return request(`/admin/audit-logs${query ? `?${query}` : ""}`);
   },
-  getPlatformSummary: () => request('/admin/reports/summary'),
+  getPlatformSummary: () => request("/admin/reports/summary"),
 };
 
 // Export all in unified default object

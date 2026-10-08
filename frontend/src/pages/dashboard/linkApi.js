@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '@/lib/apiConfig';
+import { API_BASE_URL } from "@/lib/apiConfig";
 
 async function linkRequest(path, options = {}) {
   const isMultipart = options.body instanceof FormData;
