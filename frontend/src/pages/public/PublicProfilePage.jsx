@@ -295,13 +295,53 @@ function PublicProfileContent({ data }) {
     }
   }
 
-  return <div className="mx-auto flex min-h-svh flex-col items-center gap-7 px-4 py-6 sm:py-12" style={{ maxWidth: layout.maxWidth }}>
-    <div className="relative w-full overflow-hidden rounded-(--profile-button-radius)" style={{ height: data.profile.media?.coverImageUrl ? '180px' : '72px', backgroundImage: data.profile.media?.coverImageUrl ? `url(${data.profile.media.coverImageUrl})` : 'linear-gradient(135deg, var(--profile-accent), transparent)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--profile-bg) 55%, transparent))' }} />
-      <div className="absolute bottom-4 left-5 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur-md" style={{ background: 'color-mix(in srgb, var(--profile-bg) 75%, transparent)' }}><BriefcaseBusiness size={13} /> Open to meaningful work</div>
-    </div>
-    <Avatar className="-mt-16 h-24 w-24 border-4 shadow-lg" style={{ borderColor: 'var(--profile-bg)' }}><AvatarImage src={data.profile.media?.profilePhotoUrl} alt={data.profile.displayName} /><AvatarFallback>{data.profile.displayName?.slice(0, 2).toUpperCase() ?? '?'}</AvatarFallback></Avatar>
-    <div className="-mt-3 flex flex-col items-center gap-2 text-center"><h1 className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'var(--profile-heading-font)' }}>{data.profile.displayName}{data.profile.isVerified && <Badge className="ml-2 align-middle" variant="secondary">Verified</Badge>}</h1>{data.profile.bio && <p className="max-w-xl text-sm leading-6 opacity-80">{data.profile.bio}</p>}{data.profile.contact?.location && <p className="flex items-center gap-1 text-xs opacity-70"><MapPin size={13} /> {data.profile.contact.location}</p>}<div className="mt-1 flex items-center gap-2 text-xs opacity-55"><span>{visibleLinks.length} links</span><span>·</span><span>{data.products.length} offerings</span></div></div>
+  const resolvedMaxWidth = typeof layout?.maxWidth === 'number' ? `${layout.maxWidth}px` : (layout?.maxWidth || '600px');
+
+  return (
+    <div
+      className="mx-auto flex min-h-svh w-full max-w-xl flex-col items-center gap-7 px-4 py-6 sm:py-12"
+      style={{ maxWidth: resolvedMaxWidth }}
+    >
+      <div
+        className="relative w-full overflow-hidden rounded-2xl border border-black/10 shadow-sm dark:border-white/10"
+        style={{
+          height: data.profile.media?.coverImageUrl ? '180px' : '72px',
+          backgroundImage: data.profile.media?.coverImageUrl
+            ? `url(${data.profile.media.coverImageUrl})`
+            : 'linear-gradient(135deg, var(--profile-accent), transparent)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
+        <div
+          className="absolute bottom-4 left-5 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-white shadow-sm backdrop-blur-md"
+          style={{ background: 'rgba(0, 0, 0, 0.45)' }}
+        >
+          <BriefcaseBusiness size={13} /> Open to meaningful work
+        </div>
+      </div>
+      <Avatar className="-mt-16 h-24 w-24 border-4 shadow-lg ring-2 ring-black/5" style={{ borderColor: 'var(--profile-bg)' }}>
+        <AvatarImage src={data.profile.media?.profilePhotoUrl} alt={data.profile.displayName} />
+        <AvatarFallback>{data.profile.displayName?.slice(0, 2).toUpperCase() ?? '?'}</AvatarFallback>
+      </Avatar>
+      <div className="-mt-3 flex flex-col items-center gap-2 text-center">
+        <h1 className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'var(--profile-heading-font)' }}>
+          {data.profile.displayName}
+          {data.profile.isVerified && <Badge className="ml-2 align-middle" variant="secondary">Verified</Badge>}
+        </h1>
+        {data.profile.bio && <p className="max-w-xl text-sm leading-6 opacity-80">{data.profile.bio}</p>}
+        {data.profile.contact?.location && (
+          <p className="flex items-center gap-1 text-xs opacity-70">
+            <MapPin size={13} /> {data.profile.contact.location}
+          </p>
+        )}
+        <div className="mt-1 flex items-center gap-2 text-xs opacity-55">
+          <span>{visibleLinks.length} links</span>
+          <span>·</span>
+          <span>{data.products.length} offerings</span>
+        </div>
+      </div>
     <SocialBar socials={socials} onTrack={trackClick} />
     <div className="flex w-full flex-col gap-3">{activeCtas.map((cta) => <ProfileLinkButton key={cta.order} link={{ title: cta.label, url: cta.url, isFeatured: cta.order === 0 }} onClick={() => trackClick('cta', cta.order)} />)}</div>
     {visibleLinks.length > 0 && <PublicSection eyebrow="Published links"><div className="flex w-full flex-col gap-3">{visibleLinks.map((link) => <ProfileLinkButton key={link._id} link={link} onClick={() => trackClick('link', link._id)} />)}</div></PublicSection>}
@@ -312,7 +352,8 @@ function PublicProfileContent({ data }) {
 
     <p className="sr-only" aria-live="polite">{trackedClicks} interactions tracked in this session. {leadSubmitted ? 'Your message was received.' : ''}</p>
     <footer className="pt-2 text-center text-xs opacity-55">Made with Link Tree</footer>
-  </div>;
+    </div>
+  );
 }
 
 function PublicProfileState({ children }) {

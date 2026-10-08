@@ -304,7 +304,26 @@ export default function ThemesBrowserPage() {
         if (!isCurrent) return;
 
         if (Array.isArray(themesData) && themesData.length > 0) {
-          setAllThemes(themesData);
+          const dbSlugMap = new Map(themesData.map((t) => [t.slug, t]));
+          const merged = themesData.map((theme) => {
+            const mock = MOCK_THEMES.find((m) => m.slug === theme.slug);
+            return {
+              ...mock,
+              ...theme,
+              settings: {
+                ...(mock?.settings || {}),
+                ...(theme.settings || {}),
+              },
+            };
+          });
+
+          MOCK_THEMES.forEach((mock) => {
+            if (!dbSlugMap.has(mock.slug)) {
+              merged.push(mock);
+            }
+          });
+
+          setAllThemes(merged);
           setIsUsingMock(false);
         } else {
           setAllThemes(MOCK_THEMES);
