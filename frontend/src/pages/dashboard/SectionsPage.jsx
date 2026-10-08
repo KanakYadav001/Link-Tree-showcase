@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
-import { toEmbedUrl } from '@/lib/videoUtils';
+import { toEmbedUrl, isYouTubeChannel } from '@/lib/videoUtils';
 
 const BLOCK_TYPES = [
   ['about', 'About', 'Introduce yourself, your work, or your brand.', WandSparkles],
@@ -53,6 +53,74 @@ function configValue(block, field) {
   return block.config?.[field] || '';
 }
 
+function VideoBlockPreview({ config, label }) {
+  const videoUrl = config.videoUrl || '';
+  const embedUrl = toEmbedUrl(videoUrl);
+  const isChannel = isYouTubeChannel(videoUrl);
+
+  return (
+    <div>
+      <p className="mb-2 font-semibold">{config.heading || label}</p>
+
+      {isChannel ? (
+        <a
+          href={videoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-lg border border-red-500/20 bg-gradient-to-br from-red-600/10 via-red-500/5 to-muted p-5 text-center transition-all hover:border-red-500/40 hover:bg-red-500/15 group"
+        >
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-white shadow-md group-hover:scale-105 transition-transform">
+            <svg className="h-6 w-6 fill-current ml-0.5" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </div>
+          <div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-600/15 px-2.5 py-0.5 text-[10px] font-bold text-red-600 uppercase tracking-wider mb-1">
+              YouTube Channel
+            </span>
+            <p className="font-semibold text-foreground text-sm line-clamp-1">
+              {config.heading || 'Channel Showcase'}
+            </p>
+            <p className="text-[11px] text-muted-foreground truncate max-w-[260px] mt-0.5">
+              {videoUrl}
+            </p>
+          </div>
+          <span className="text-xs font-medium text-red-600 dark:text-red-400 group-hover:underline">
+            Visit Channel ↗
+          </span>
+        </a>
+      ) : embedUrl ? (
+        <div className="overflow-hidden rounded-lg border bg-black shadow-xs">
+          <div className="relative aspect-video w-full">
+            <iframe
+              className="h-full w-full border-0"
+              src={embedUrl}
+              title={config.heading || 'Video preview'}
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/40 p-4 text-center">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+            <Video className="h-5 w-5 text-muted-foreground" />
+          </div>
+          <p className="text-xs font-semibold text-foreground">No video preview available</p>
+          <p className="text-[11px] text-muted-foreground max-w-xs">
+            Paste a YouTube video, Short, Live stream, or Vimeo link to see preview.
+          </p>
+        </div>
+      )}
+
+      {config.caption && (
+        <p className="mt-2 text-xs text-muted-foreground">{config.caption}</p>
+      )}
+    </div>
+  );
+}
+
 function Preview({ block, products = [] }) {
   const { label } = blockDetails(block.type);
   const config = block.config || {};
@@ -62,7 +130,7 @@ function Preview({ block, products = [] }) {
   if (block.type === 'product') return <div><p className="font-semibold">{config.heading || label}</p><div className="mt-2 flex flex-wrap gap-2">{(config.productIds || []).map((id) => <Badge key={id} variant="secondary">{(products || []).find((p) => p._id === id)?.title || 'Product'}</Badge>)}</div></div>;
   if (block.type === 'contact_form') return <div><p className="font-semibold">{config.heading || label}</p><div className="mt-2 grid gap-2"><span className="h-7 rounded-md border bg-background" /><span className="h-7 rounded-md border bg-background" /><span className="h-7 w-20 rounded-md bg-primary/15" /></div></div>;
   if (block.type === 'gallery') return <div><p className="mb-2 font-semibold">{config.heading || label}</p><div className="grid grid-cols-2 gap-2">{(config.images || []).map((image, idx) => <img key={idx} src={image} alt="Gallery preview" className="aspect-video w-full rounded object-cover" />)}</div></div>;
-  if (block.type === 'video') return <div><p className="mb-2 font-semibold">{config.heading || label}</p><div className="flex aspect-video items-center justify-center rounded bg-muted"><Video className="text-muted-foreground" /></div><p className="mt-2 text-sm text-muted-foreground">{config.caption || 'Add a video caption.'}</p></div>;
+  if (block.type === 'video') return <VideoBlockPreview config={config} label={label} />;
   if (block.type === 'testimonial') return <blockquote className="border-l-2 border-primary pl-3 text-sm"><p>{config.quote || 'Add a customer quote.'}</p><footer className="mt-2 text-xs text-muted-foreground">{config.name || 'Customer'}{config.role ? `, ${config.role}` : ''}</footer></blockquote>;
   if (block.type === 'event') return <div><p className="font-semibold">{config.heading || label}</p><details className="mt-2 rounded border p-2 text-sm"><summary>{config.question || 'Add a question'}</summary><p className="pt-2 text-muted-foreground">{config.answer || 'Add an answer.'}</p></details></div>;
   return <div><p className="font-semibold">{config.heading || label}</p><p className="mt-1 text-sm text-muted-foreground">{config.description || 'Add a booking invitation.'}</p><Button className="mt-3" size="sm" variant="outline">{config.buttonLabel || 'Book now'}</Button></div>;
@@ -70,8 +138,7 @@ function Preview({ block, products = [] }) {
 
 function ConfigFields({ block, onChange, products = [] }) {
   const update = (field, value) => {
-    const nextValue = field === 'videoUrl' ? toEmbedUrl(value) : value;
-    onChange({ ...block.config, [field]: nextValue });
+    onChange({ ...block.config, [field]: value });
   };
   const field = (name, label, placeholder, multiline = false) => <FormField label={label} htmlFor={`block-${name}`}><>{multiline ? <Textarea id={`block-${name}`} value={configValue(block, name)} onChange={(event) => update(name, event.target.value)} placeholder={placeholder} rows={4} /> : <Input id={`block-${name}`} value={configValue(block, name)} onChange={(event) => update(name, event.target.value)} placeholder={placeholder} />}</></FormField>;
   if (block.type === 'about') return <>{field('heading', 'Heading', 'About this page')}{field('body', 'Body', 'Tell visitors about yourself or your work.', true)}</>;
@@ -80,7 +147,36 @@ function ConfigFields({ block, onChange, products = [] }) {
   if (block.type === 'product') return <>{field('heading', 'Heading', 'Featured products')}<FormField label="Products" htmlFor="block-products"><select id="block-products" multiple value={block.config?.productIds || []} onChange={(event) => onChange({ ...block.config, productIds: Array.from(event.target.selectedOptions, (option) => option.value) })} className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">{products.length ? products.map((product) => <option key={product._id} value={product._id}>{product.title} ({product.currency || '$'}{product.price})</option>) : <option disabled>No products available yet</option>}</select></FormField></>;
   if (block.type === 'contact_form') return <>{field('heading', 'Heading', 'Get in touch')}{field('description', 'Description', 'Have a question? Send a message.')}</>;
   if (block.type === 'gallery') return <>{field('heading', 'Heading', 'Latest work')}<FormField label="Image URLs" htmlFor="block-images" hint="One https:// image URL per line."><Textarea id="block-images" value={(block.config?.images || []).join('\n')} onChange={(event) => update('images', event.target.value.split('\n').map((value) => value.trim()).filter(Boolean))} rows={4} /></FormField></>;
-  if (block.type === 'video') return <>{field('heading', 'Heading', 'Watch next')}{field('videoUrl', 'Video URL (YouTube or Vimeo)', 'Paste YouTube link, live stream, or Vimeo URL')}{field('caption', 'Caption', 'A quick look behind the scenes.')}</>;
+  if (block.type === 'video') {
+    const currentUrl = configValue(block, 'videoUrl');
+    const isChannel = isYouTubeChannel(currentUrl);
+    const hasEmbed = Boolean(toEmbedUrl(currentUrl));
+
+    return (
+      <>
+        {field('heading', 'Heading', 'Watch next')}
+        <FormField
+          label="Video or Channel URL"
+          htmlFor="block-videoUrl"
+          hint={
+            isChannel
+              ? '✓ YouTube Channel link detected — will render as an interactive channel showcase banner.'
+              : hasEmbed
+              ? '✓ Video detected — playable iframe player will be rendered.'
+              : 'Paste a YouTube video (watch, shorts, live), YouTube Channel (@handle), or Vimeo link.'
+          }
+        >
+          <Input
+            id="block-videoUrl"
+            value={currentUrl}
+            onChange={(e) => update('videoUrl', e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/@channel"
+          />
+        </FormField>
+        {field('caption', 'Caption', 'A quick look behind the scenes.')}
+      </>
+    );
+  }
   if (block.type === 'testimonial') return <>{field('quote', 'Quote', 'What did your customer say?', true)}{field('name', 'Name', 'Customer name')}{field('role', 'Role or company', 'Founder, Company')}</>;
   if (block.type === 'event') return <>{field('heading', 'Heading', 'Frequently asked questions')}{field('question', 'Question', 'What do you offer?')}{field('answer', 'Answer', 'Add a clear answer.', true)}</>;
   return <>{field('heading', 'Heading', 'Let us work together')}{field('description', 'Description', 'Book a short intro call.')}{field('buttonLabel', 'Button label', 'Book a call')}{field('url', 'Booking URL', 'https://cal.com/...')}</>;

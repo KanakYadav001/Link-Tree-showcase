@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ProfileThemeProvider, useProfileTheme } from '@/theme/ThemeProvider';
 import { ProfileLinkButton } from '@/components/ui/shared/ProfileLinkButton';
 import { publicApi } from '@/services/api';
-import { toEmbedUrl } from '@/lib/videoUtils';
+import { toEmbedUrl, isYouTubeChannel } from '@/lib/videoUtils';
 
 const SOCIAL_ICONS = { instagram: Link2, facebook: Link2, youtube: Play, linkedin: Link2, x: Link2, pinterest: Link2, telegram: Send, whatsapp: MessageCircle, email: Mail, phone: Phone, website: Globe2, spotify: Music2, github: Link2 };
 
@@ -80,7 +80,10 @@ function ContentBlock({ block, products, profileSlug, onTrack, onLead }) {
   if (block.type === 'product') return <PublicSection id="products" eyebrow="Shop"><div className="mb-3 flex items-end justify-between gap-3"><div className="flex items-center gap-2"><ShoppingBag size={18} /><div><h2 className="text-lg font-semibold">{config.heading || 'Available to work with me'}</h2><p className="mt-0.5 text-xs opacity-60">{products.length} {products.length === 1 ? 'offering' : 'offerings'}</p></div></div></div><ProductGrid products={config.productIds?.length ? products.filter((product) => config.productIds.includes(product._id)) : products} profileSlug={profileSlug} onTrack={onTrack} /></PublicSection>;
   if (block.type === 'gallery') return <PublicSection eyebrow="Studio life"><h2 className="mb-3 text-lg font-semibold">{config.heading}</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{config.images.map((image) => <img key={image} src={image} alt="Studio gallery" className="aspect-square w-full rounded-(--profile-button-radius) object-cover shadow-sm" loading="lazy" />)}</div></PublicSection>;
   if (block.type === 'video') {
-    const embedUrl = toEmbedUrl(config.videoUrl);
+    const rawUrl = config.videoUrl || '';
+    const embedUrl = toEmbedUrl(rawUrl);
+    const isChannel = isYouTubeChannel(rawUrl);
+
     return (
       <PublicSection eyebrow="Watch">
         <h2 className="mb-3 text-lg font-semibold">{config.heading}</h2>
@@ -88,23 +91,53 @@ function ContentBlock({ block, products, profileSlug, onTrack, onLead }) {
           className="overflow-hidden rounded-(--profile-button-radius) shadow-[0_10px_30px_rgb(23_42_58/7%)]"
           style={{ background: 'color-mix(in srgb, var(--profile-fg) 8%, transparent)' }}
         >
-          <div className="aspect-video w-full bg-black/10 dark:bg-white/10">
-            {embedUrl ? (
-              <iframe
-                className="h-full w-full border-0"
-                src={embedUrl}
-                title={config.heading || 'Video'}
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-xs opacity-50">
-                Invalid video link
+          {isChannel ? (
+            <a
+              href={rawUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex aspect-video w-full flex-col items-center justify-center gap-3 p-6 text-center transition-all hover:opacity-90 group"
+              style={{ background: 'color-mix(in srgb, var(--profile-accent) 15%, var(--profile-bg))' }}
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-600 text-white shadow-lg group-hover:scale-105 transition-transform">
+                <svg className="h-7 w-7 fill-current ml-0.5" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
               </div>
-            )}
-          </div>
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-600/15 px-3 py-0.5 text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+                  YouTube Channel
+                </span>
+                <p className="font-semibold text-base">
+                  {config.heading || 'Watch on YouTube'}
+                </p>
+                <p className="text-xs opacity-75 truncate max-w-xs mt-0.5">
+                  {rawUrl}
+                </p>
+              </div>
+              <span className="text-xs font-semibold underline underline-offset-4">
+                Visit Channel on YouTube ↗
+              </span>
+            </a>
+          ) : (
+            <div className="aspect-video w-full bg-black/10 dark:bg-white/10">
+              {embedUrl ? (
+                <iframe
+                  className="h-full w-full border-0"
+                  src={embedUrl}
+                  title={config.heading || 'Video'}
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xs opacity-50">
+                  Video link not configured
+                </div>
+              )}
+            </div>
+          )}
           {config.caption && (
             <p className="flex items-center gap-2 p-3 text-sm opacity-75">
               <Play size={14} /> {config.caption}
