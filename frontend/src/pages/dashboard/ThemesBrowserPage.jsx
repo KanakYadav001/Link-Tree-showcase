@@ -92,7 +92,7 @@ export default function ThemesBrowserPage() {
   const [currentThemeSlug, setCurrentThemeSlug] = useState('monsoon-studio');
   const [notice, setNotice] = useState('');
   const [isUsingMock, setIsUsingMock] = useState(false);
-  const hasPremiumAccess = false;
+  const [hasPremiumAccess, setHasPremiumAccess] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
@@ -113,8 +113,12 @@ export default function ThemesBrowserPage() {
           setIsUsingMock(true);
         }
 
-        if (profileData?.profile?.appliedTheme?.slug) {
-          setCurrentThemeSlug(profileData.profile.appliedTheme.slug);
+        if (profileData?.profile) {
+          const tier = profileData.profile.owner?.subscription?.tier || profileData.profile.subscription?.tier || 'free';
+          setHasPremiumAccess(['premium', 'business', 'enterprise'].includes(tier));
+          if (profileData.profile.appliedTheme?.slug) {
+            setCurrentThemeSlug(profileData.profile.appliedTheme.slug);
+          }
         }
       } catch {
         if (!isCurrent) return;

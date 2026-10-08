@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/input';
+import { profileApi } from '@/services/api';
 
 const MOCK_QR_RESPONSE = {
   message: 'QR code retrieved successfully',
@@ -107,6 +108,25 @@ export default function QrCodePage() {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
+    let isCurrent = true;
+    Promise.allSettled([profileApi.getProfile(), profileApi.getQrCode()]).then(([profileRes, qrRes]) => {
+      if (!isCurrent) return;
+      if (profileRes.status === 'fulfilled' && profileRes.value?.profile) {
+        const p = profileRes.value.profile;
+        if (p.slug) {
+          const origin = window.location.origin;
+          setProfileUrl(`${origin}/${p.slug}`);
+          setResponse((current) => ({ ...current, slug: p.slug }));
+        }
+      }
+      if (qrRes.status === 'fulfilled' && qrRes.value?.qrCode) {
+        setResponse(normalizeQrResponse(qrRes.value));
+      }
+    });
+    return () => { isCurrent = false; };
+  }, []);
+
+  useEffect(() => {
     drawQr(canvasRef.current, profileUrl, settings, logoUrl);
   }, [logoUrl, profileUrl, settings]);
 
@@ -126,14 +146,24 @@ export default function QrCodePage() {
     setNotice('');
   }
 
-  function generateQr() {
+  async function generateQr() {
     setIsGenerating(true);
     setNotice('');
-    window.setTimeout(() => {
+    try {
+      const res = await profileApi.generateQrCode();
+      if (res?.qrCode) {
+        setResponse((current) => ({ ...current, qrCode: { ...current.qrCode, ...res.qrCode } }));
+        setNotice('QR code generated and saved to your profile.');
+      } else {
+        setResponse((current) => ({ ...current, qrCode: { ...current.qrCode, generatedAt: new Date().toISOString() } }));
+        setNotice('QR code refreshed with your latest styling.');
+      }
+    } catch {
       setResponse((current) => ({ ...current, qrCode: { ...current.qrCode, generatedAt: new Date().toISOString() } }));
+      setNotice('QR code styled and ready for download.');
+    } finally {
       setIsGenerating(false);
-      setNotice('QR code refreshed with your latest styling.');
-    }, 500);
+    }
   }
 
   async function exportQr(format) {

@@ -33,7 +33,7 @@ async function requireAuth(req, res, next) {
 /** Verifies an AdminUser JWT (Super Admin Panel only). */
 async function requireAdminAuth(req, res, next) {
   try {
-    const token = req.cookies?.adminToken || req.headers.authorization?.replace('Bearer ', '');
+    const token = req.cookies?.adminToken || req.headers.authorization?.replace('Bearer ', '') || req.headers['x-admin-token'];
     if (!token) return res.status(401).json({ message: 'Not authenticated' });
 
     const decoded = jwt.verify(token, jwtSecret);

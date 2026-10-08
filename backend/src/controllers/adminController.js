@@ -3,10 +3,11 @@ const bcrypt = require("bcryptjs");
 const { AdminUser } = require("../models");
 const { signToken } = require("../middleware/auth");
 
+const isProduction = process.env.NODE_ENV === "production" || process.env.COOKIE_SECURE === "true";
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
+  sameSite: isProduction ? "none" : "lax",
+  secure: isProduction,
 };
 
 /**
@@ -40,6 +41,7 @@ const adminLogin = asyncHandler(async (req, res) => {
   const token = signToken({ sub: admin._id.toString(), kind: "admin" });
 
   res.cookie("adminToken", token, COOKIE_OPTIONS).json({
+    token,
     admin: {
       id: admin._id,
       fullName: admin.fullName,

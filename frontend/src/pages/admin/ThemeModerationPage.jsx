@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, CheckCircle2, ChevronRight, FileCheck2, Image, Monitor, Palette, Search, Smartphone, Tablet, Type, X, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, ChevronRight, FileCheck2, Image, Monitor, Palette, Search, Smartphone, Tablet, Type, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

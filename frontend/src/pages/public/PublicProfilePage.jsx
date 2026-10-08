@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronDown, Globe2, Link2, Mail, MapPin, MessageCircle, Music2, Phone, Play, Send, ShoppingBag, Sparkles, ArrowUpRight, BriefcaseBusiness } from 'lucide-react';
+import QRCode from 'qrcode';
+import { ArrowUpRight, BriefcaseBusiness, CalendarDays, Check, ChevronDown, Copy, Download, Globe2, Link2, Mail, MapPin, MessageCircle, Music2, Phone, Play, QrCode, Send, Share2, ShoppingBag, Sparkles } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +86,185 @@ function ContentBlock({ block, products, profileSlug, onTrack, onLead }) {
   return null;
 }
 
+function ProfileQrCard({ profile }) {
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+
+  const slug = profile.slug || '';
+  const displayName = profile.displayName || slug;
+
+  // Fully-qualified URL so phone cameras scanning it directly open the profile
+  const fullProfileUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}/${slug}`
+    : `/${slug}`;
+
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      setCanShare(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!slug) return;
+
+    QRCode.toDataURL(fullProfileUrl, {
+      width: 320,
+      margin: 2,
+      color: {
+        dark: '#0f172a',
+        light: '#ffffff',
+      },
+      errorCorrectionLevel: 'M',
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch((err) => {
+        console.warn('QR code generation error:', err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [fullProfileUrl, slug]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(fullProfileUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.warn('Clipboard copy error:', err);
+    }
+  };
+
+  const handleDownload = () => {
+    if (!qrDataUrl) return;
+    const anchor = document.createElement('a');
+    anchor.href = qrDataUrl;
+    anchor.download = `${slug}-profile-qr.png`;
+    anchor.click();
+  };
+
+  const handleShare = async () => {
+    if (canShare) {
+      try {
+        await navigator.share({
+          title: `${displayName}'s Profile`,
+          text: `Check out ${displayName}'s profile and links on Link Tree:`,
+          url: fullProfileUrl,
+        });
+      } catch {
+        // User cancelled or share failed
+      }
+    } else {
+      handleCopy();
+    }
+  };
+
+  return (
+    <PublicSection eyebrow="Scan & Connect">
+      <div
+        className="group relative flex w-full flex-col items-center gap-4 rounded-(--profile-button-radius) border p-6 text-center shadow-[0_12px_32px_rgb(23_42_58/5%)] transition-all"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--profile-fg) 14%, transparent)',
+          background: 'color-mix(in srgb, var(--profile-bg) 85%, white)',
+        }}
+      >
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] opacity-80">
+          <QrCode size={16} style={{ color: 'var(--profile-accent)' }} />
+          <span>Profile QR Code</span>
+        </div>
+
+        {/* High contrast QR card container for reliable scanning in any ambient lighting */}
+        <div className="relative rounded-2xl border bg-white p-3 shadow-md transition-transform duration-300 group-hover:scale-[1.02]">
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              alt={`QR code redirecting to ${displayName}'s profile at /${slug}`}
+              className="h-36 w-36 sm:h-40 sm:w-40 object-contain"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-36 w-36 sm:h-40 sm:w-40 items-center justify-center text-xs opacity-60">
+              Generating QR...
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col items-center gap-1">
+          <p className="text-sm font-semibold leading-tight">
+            Scan to view <span className="opacity-90">@{slug}</span>
+          </p>
+          <p className="max-w-xs text-xs opacity-70">
+            Point your camera or QR scanner to open this profile directly on your device.
+          </p>
+        </div>
+
+        {/* Interactive Action Badges */}
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          <a
+            href={`/${slug}`}
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:opacity-85"
+            style={{
+              borderColor: 'color-mix(in srgb, var(--profile-fg) 16%, transparent)',
+              background: 'color-mix(in srgb, var(--profile-fg) 6%, transparent)',
+            }}
+          >
+            <Globe2 size={13} />
+            <span>/{slug}</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:opacity-85 cursor-pointer"
+            style={{
+              borderColor: 'color-mix(in srgb, var(--profile-fg) 16%, transparent)',
+              background: 'color-mix(in srgb, var(--profile-fg) 6%, transparent)',
+            }}
+          >
+            {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+            <span>{copied ? 'Copied URL' : 'Copy link'}</span>
+          </button>
+
+          {canShare && (
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:opacity-85 cursor-pointer"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--profile-fg) 16%, transparent)',
+                background: 'color-mix(in srgb, var(--profile-fg) 6%, transparent)',
+              }}
+            >
+              <Share2 size={13} />
+              <span>Share</span>
+            </button>
+          )}
+
+          {qrDataUrl && (
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:opacity-85 cursor-pointer"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--profile-fg) 16%, transparent)',
+                background: 'color-mix(in srgb, var(--profile-fg) 6%, transparent)',
+              }}
+            >
+              <Download size={13} />
+              <span>Save QR</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </PublicSection>
+  );
+}
+
 function PublicProfileContent({ data }) {
   const { layout } = useProfileTheme();
   const [trackedClicks, setTrackedClicks] = useState(0);
@@ -126,6 +306,10 @@ function PublicProfileContent({ data }) {
     <div className="flex w-full flex-col gap-3">{activeCtas.map((cta) => <ProfileLinkButton key={cta.order} link={{ title: cta.label, url: cta.url, isFeatured: cta.order === 0 }} onClick={() => trackClick('cta', cta.order)} />)}</div>
     {visibleLinks.length > 0 && <PublicSection eyebrow="Published links"><div className="flex w-full flex-col gap-3">{visibleLinks.map((link) => <ProfileLinkButton key={link._id} link={link} onClick={() => trackClick('link', link._id)} />)}</div></PublicSection>}
     <div className="flex w-full flex-col gap-8">{blocks.map((block) => <ContentBlock key={block._id} block={block} products={data.products} profileSlug={data.profile.slug} onTrack={trackClick} onLead={() => { setLeadSubmitted(true); trackClick('lead', block._id); }} />)}{data.products.length > 0 && !hasProductBlock && <ContentBlock block={{ _id: 'fetched-products', type: 'product', order: blocks.length, isVisible: true, config: { heading: 'Work with me' } }} products={data.products} profileSlug={data.profile.slug} onTrack={trackClick} onLead={() => {}} />}</div>
+    
+    {/* QR code at bottom side for every profile redirecting to /username */}
+    <ProfileQrCard profile={data.profile} />
+
     <p className="sr-only" aria-live="polite">{trackedClicks} interactions tracked in this session. {leadSubmitted ? 'Your message was received.' : ''}</p>
     <footer className="pt-2 text-center text-xs opacity-55">Made with Link Tree</footer>
   </div>;

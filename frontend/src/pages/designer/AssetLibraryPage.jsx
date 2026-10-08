@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Brush, Check, CheckCircle2, Copy, FileImage, ImagePlus, Info, LayoutTemplate, MoreHorizontal, Palette, Pencil, Plus, Smartphone, Trash2, Type, UploadCloud, X } from 'lucide-react';
+import { Brush, CheckCircle2, Copy, FileImage, ImagePlus, Info, LayoutTemplate, MoreHorizontal, Palette, Pencil, Plus, Smartphone, Trash2, Type, UploadCloud, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

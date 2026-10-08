@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ChevronRight, Clock3, GitCompare, History, RotateCcw, Send, Sparkles, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import api from '@/services/api';
 
 const INITIAL_SETTINGS = {
   background: { type: 'gradient', color: '#eef6f3', gradient: 'linear-gradient(135deg, #eef6f3, #fbf8f0)', imageUrl: null, overlayOpacity: 0 },
@@ -63,6 +64,31 @@ export default function ThemeVersionsPage() {
   const [bumpLevel, setBumpLevel] = useState('minor');
   const [changelog, setChangelog] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+    api.themes.getMyThemes()
+      .then((data) => {
+        if (!isCurrent) return;
+        if (Array.isArray(data) && data.length > 0) {
+          const derived = data.map((t, idx) => ({
+            id: t._id || `v-${idx}`,
+            version: t.version || `v1.${idx}`,
+            date: t.updatedAt || t.createdAt || new Date().toISOString(),
+            status: t.status || 'draft',
+            changelog: `${t.name} configuration`,
+            author: 'You',
+            settings: t.settings || INITIAL_SETTINGS,
+          }));
+          setVersions(derived);
+          setSelectedVersionId(derived[0].id);
+        }
+      })
+      .catch((err) => {
+        console.warn('Using local versions:', err);
+      });
+    return () => { isCurrent = false; };
+  }, []);
 
   const selectedVersion = versions.find((version) => version.id === selectedVersionId) || versions[0];
   const currentVersion = versions[0];

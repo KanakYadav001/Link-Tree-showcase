@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './auth.css';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, LoaderCircle, Sparkles } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Sparkles, Info } from 'lucide-react';
 import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,7 @@ function GoogleIcon(props) {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -53,7 +54,8 @@ export default function LoginPage() {
       } else {
         await submitAuthRequest('login', form);
       }
-      navigate('/dashboard');
+      const destination = location.state?.from?.pathname || '/dashboard';
+      navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -86,6 +88,12 @@ export default function LoginPage() {
             <p>Pick up where you left off and keep sharing what matters.</p>
           </div>
           <div className="auth-form-card">
+          {location.state?.sessionExpired && (
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800" role="alert">
+              <Info size={14} className="shrink-0" />
+              <span>Please sign in with your creator account to continue.</span>
+            </div>
+          )}
           <Button
             type="button"
             variant="outline"

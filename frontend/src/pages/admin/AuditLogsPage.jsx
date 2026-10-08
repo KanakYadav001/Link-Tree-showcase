@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Clipboard, Eye, FileJson, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import api from '@/services/api';
 
 const MOCK_LOGS = [
   { id: 'log_9018', timestamp: '07 Oct 2026, 10:42 AM', isoDate: '2026-10-07', actor: 'Priya Shah', actorType: 'AdminUser', action: 'Published theme', resource: 'theme/sunday-paper', ip: '103.21.244.18', before: { status: 'pending', tier: 'premium' }, after: { status: 'published', tier: 'premium' } },
@@ -48,22 +49,51 @@ function dateMatches(log, filter) {
 
 /** /admin/audit-logs — read-only AuditLog stream (polymorphic actor: User or AdminUser). */
 export default function AuditLogsPage() {
+  const [logs, setLogs] = useState(MOCK_LOGS);
   const [filters, setFilters] = useState({ actor: 'All actors', action: 'All actions', resource: 'All resources', date: 'All dates' });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selectedLog, setSelectedLog] = useState(null);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    let isCurrent = true;
+    api.admin.getAuditLogs()
+      .then((data) => {
+        if (!isCurrent) return;
+        const list = data?.logs || (Array.isArray(data) ? data : null);
+        if (Array.isArray(list) && list.length > 0) {
+          const mapped = list.map((l) => ({
+            id: l._id,
+            timestamp: new Date(l.createdAt || Date.now()).toLocaleString('en-IN'),
+            isoDate: (l.createdAt || new Date().toISOString()).slice(0, 10),
+            actor: l.actor?.name || l.actor?.email || 'Admin',
+            actorType: l.actorModel || 'AdminUser',
+            action: l.action || 'Updated record',
+            resource: l.resource || 'system',
+            ip: l.ipAddress || '127.0.0.1',
+            before: l.before || null,
+            after: l.after || null,
+          }));
+          setLogs(mapped);
+        }
+      })
+      .catch((err) => {
+        console.warn('Using fallback audit logs:', err);
+      });
+    return () => { isCurrent = false; };
+  }, []);
+
   const filteredLogs = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return MOCK_LOGS.filter((log) => {
+    return logs.filter((log) => {
       const matchesSearch = !query || [log.actor, log.action, log.resource, log.ip].some((value) => value.toLowerCase().includes(query));
       const matchesActor = filters.actor === 'All actors' || log.actorType === filters.actor;
       const matchesAction = filters.action === 'All actions' || log.action === filters.action;
       const matchesResource = filters.resource === 'All resources' || resourceType(log.resource) === filters.resource;
       return matchesSearch && matchesActor && matchesAction && matchesResource && dateMatches(log, filters.date);
     });
-  }, [filters, search]);
+  }, [filters, logs, search]);
 
   const pageCount = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
   const visibleLogs = filteredLogs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);

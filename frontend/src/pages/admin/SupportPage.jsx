@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import api from '@/services/api';
 
 /**
  * Backend Model Enums & Constants
@@ -298,6 +299,60 @@ export default function SupportPage() {
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
+
+  useEffect(() => {
+    let isCurrent = true;
+    api.admin.getSupportTickets()
+      .then((data) => {
+        if (!isCurrent) return;
+        const list = data?.tickets || (Array.isArray(data) ? data : null);
+        if (Array.isArray(list) && list.length > 0) {
+          const mapped = list.map((t) => ({
+            _id: t._id,
+            ticketNumber: t.ticketNumber || `TKT-${t._id?.slice(-4)?.toUpperCase()}`,
+            subject: t.subject,
+            category: t.category || 'technical',
+            priority: t.priority || 'normal',
+            status: t.status || 'open',
+            assignedTo: t.assignedTo || null,
+            createdAt: t.createdAt || new Date().toISOString(),
+            updatedAt: t.updatedAt || new Date().toISOString(),
+            creator: {
+              name: t.creator?.fullName || t.creator?.name || 'Creator',
+              email: t.creator?.email || '',
+              slug: t.creator?.slug || 'creator',
+              accountType: 'Creator',
+              tier: 'Pro',
+              country: 'India',
+              linksCount: 1,
+              viewsCount: '1K',
+              joined: '2025',
+            },
+            messages: Array.isArray(t.messages) && t.messages.length > 0 ? t.messages.map((m) => ({
+              authorType: m.authorType || 'User',
+              authorName: m.authorName || 'Creator',
+              body: m.message || m.body || '',
+              isInternalNote: Boolean(m.isInternalNote),
+              createdAt: m.createdAt || new Date().toISOString(),
+            })) : [
+              {
+                authorType: 'User',
+                authorName: t.creator?.fullName || 'Creator',
+                body: t.subject || 'Support request',
+                isInternalNote: false,
+                createdAt: t.createdAt || new Date().toISOString(),
+              },
+            ],
+          }));
+          setTickets(mapped);
+          setSelectedTicketId(mapped[0]._id);
+        }
+      })
+      .catch((err) => {
+        console.warn('Using local fallback support tickets:', err);
+      });
+    return () => { isCurrent = false; };
+  }, []);
 
   // Reply Composer State
   const [replyMode, setReplyMode] = useState('reply'); // 'reply' (Public) | 'note' (Internal)

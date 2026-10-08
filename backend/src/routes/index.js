@@ -1,8 +1,30 @@
 const express = require('express');
 
+const mongoose = require('mongoose');
+
 const router = express.Router();
 
-router.get('/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
+router.get('/health', (req, res) => {
+  const dbState = mongoose.connection.readyState;
+  const dbStateMap = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting',
+  };
+  const isHealthy = dbState === 1;
+
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? 'ok' : 'degraded',
+    database: {
+      status: dbStateMap[dbState] || 'unknown',
+      readyState: dbState,
+      name: mongoose.connection.name || null,
+    },
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+  });
+});
 
 router.use('/auth', require('./authRoutes'));
 router.use('/public', require('./publicRoutes'));

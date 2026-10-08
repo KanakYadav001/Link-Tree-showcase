@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Edit3, Eye, FileText, MessageSquareText, Send, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import api from '@/services/api';
 
 const MOCK_SUBMISSIONS_RESPONSE = {
   themes: [
@@ -62,14 +63,37 @@ export default function SubmissionsPage() {
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [notice, setNotice] = useState('');
 
+  useEffect(() => {
+    let isCurrent = true;
+    api.themes.getMyThemes()
+      .then((data) => {
+        if (!isCurrent) return;
+        if (Array.isArray(data) && data.length > 0) {
+          setSubmissions(data);
+        }
+      })
+      .catch((err) => {
+        console.warn('Using local fallback submissions:', err);
+      });
+    return () => { isCurrent = false; };
+  }, []);
+
   const filteredSubmissions = useMemo(() => submissions.filter((submission) => filter === 'all' || getSubmissionStatus(submission) === filter), [filter, submissions]);
 
-  function resubmitTheme(theme) {
+  async function resubmitTheme(theme) {
     const submittedAt = new Date().toISOString();
     setSubmissions((current) => current.map((item) => item._id === theme._id ? { ...item, submittedAt, reviewedAt: null, reviewNotes: null } : item));
     setSelectedSubmission(null);
     setNotice(`${theme.name} was resubmitted for review.`);
     window.setTimeout(() => setNotice(''), 3000);
+
+    if (theme._id && !theme._id.startsWith('theme-')) {
+      try {
+        await api.themes.submitTheme(theme._id);
+      } catch (err) {
+        console.warn('Backend submission error:', err);
+      }
+    }
   }
 
   return (

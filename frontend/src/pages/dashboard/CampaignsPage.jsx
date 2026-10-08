@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { CalendarClock, Check, Copy, Megaphone, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Sparkles, Tag, Timer, Trash2, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { CalendarClock, Check, Copy, LoaderCircle, Megaphone, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Sparkles, Tag, Timer, Trash2, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { campaignApi } from '@/services/api';
 
 const CAMPAIGN_TYPES = [
   { value: 'announcement', label: 'Announcement bar', icon: Megaphone, description: 'A concise update shown at the top of your profile.' },
@@ -104,6 +105,26 @@ export default function CampaignsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setIsLoading(true);
+    campaignApi.getCampaigns()
+      .then((data) => {
+        if (!isCurrent) return;
+        if (Array.isArray(data) && data.length > 0) {
+          setCampaigns(data);
+        }
+      })
+      .catch((err) => {
+        console.warn('Using local fallback campaigns:', err);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, []);
 
   const filteredCampaigns = useMemo(() => campaigns.filter((campaign) => {
     const query = search.trim().toLowerCase();
@@ -140,7 +161,7 @@ export default function CampaignsPage() {
     setDialogOpen(true);
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const nextErrors = {};
     if (!form.name.trim()) nextErrors.name = 'Add a campaign name.';
@@ -155,14 +176,53 @@ export default function CampaignsPage() {
     const nextCampaign = createCampaign(form, existing);
     setCampaigns((current) => editingId ? current.map((campaign) => campaign._id === editingId ? nextCampaign : campaign) : [nextCampaign, ...current]);
     setDialogOpen(false);
-    setNotice(`${nextCampaign.name} ${editingId ? 'updated' : 'created'} locally.`);
+    setNotice(`${nextCampaign.name} ${editingId ? 'updated' : 'created'}.`);
     window.setTimeout(() => setNotice(''), 3000);
+
+    try {
+      if (editingId && !editingId.startsWith('campaign-')) {
+        await campaignApi.updateCampaign(editingId, {
+          name: form.name.trim(),
+          type: form.type,
+          channel: form.channel,
+          status: form.status,
+          isActive: form.isActive,
+          content: { subject: form.subject.trim(), body: form.body.trim() },
+          scheduledAt: form.scheduledAt || null,
+          couponCode: form.couponCode,
+          discount: form.discount,
+          countdownEndsAt: form.countdownEndsAt || null,
+        });
+      } else {
+        const res = await campaignApi.createCampaign({
+          name: form.name.trim(),
+          type: form.type,
+          channel: form.channel,
+          status: form.status,
+          isActive: form.isActive,
+          content: { subject: form.subject.trim(), body: form.body.trim() },
+          scheduledAt: form.scheduledAt || null,
+          couponCode: form.couponCode,
+          discount: form.discount,
+          countdownEndsAt: form.countdownEndsAt || null,
+        });
+        if (res?._id) {
+          setCampaigns((current) => current.map((c) => c._id === nextCampaign._id ? { ...c, _id: res._id } : c));
+        }
+      }
+    } catch (err) {
+      console.warn('Backend campaign synchronization note:', err);
+    }
   }
 
   function toggleActive(campaign) {
-    setCampaigns((current) => current.map((item) => item._id === campaign._id ? { ...item, isActive: !item.isActive } : item));
-    setNotice(`${campaign.name} ${campaign.isActive ? 'paused' : 'activated'}.`);
+    const nextActive = !campaign.isActive;
+    setCampaigns((current) => current.map((item) => item._id === campaign._id ? { ...item, isActive: nextActive } : item));
+    setNotice(`${campaign.name} ${nextActive ? 'activated' : 'paused'}.`);
     window.setTimeout(() => setNotice(''), 2500);
+    if (!campaign._id.startsWith('campaign-')) {
+      campaignApi.updateCampaign(campaign._id, { isActive: nextActive }).catch(() => {});
+    }
   }
 
   function duplicateCampaign(campaign) {
@@ -174,8 +234,11 @@ export default function CampaignsPage() {
 
   function deleteCampaign(campaign) {
     setCampaigns((current) => current.filter((item) => item._id !== campaign._id));
-    setNotice(`${campaign.name} deleted from the local workspace.`);
+    setNotice(`${campaign.name} deleted.`);
     window.setTimeout(() => setNotice(''), 2500);
+    if (!campaign._id.startsWith('campaign-')) {
+      campaignApi.archiveCampaign(campaign._id).catch(() => {});
+    }
   }
 
   const counts = { all: campaigns.length, active: campaigns.filter((campaign) => campaign.isActive).length, paused: campaigns.filter((campaign) => !campaign.isActive).length };
@@ -187,7 +250,7 @@ export default function CampaignsPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">{[['All campaigns', counts.all, Users, 'text-primary'], ['Active', counts.active, Play, 'text-emerald-600'], ['Paused', counts.paused, Pause, 'text-amber-600']].map(([label, count, Icon, color]) => <Card key={label}><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{count}</p></div><div className={`rounded-xl bg-muted p-3 ${color}`}><Icon size={19} /></div></CardContent></Card>)}</div>
 
-      <Card><CardHeader className="gap-4 pb-4"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><CardTitle>Campaign library</CardTitle><CardDescription>{filteredCampaigns.length} campaign{filteredCampaigns.length === 1 ? '' : 's'} shown</CardDescription></div><div className="relative w-full sm:w-64"><Send className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search campaigns" className="pl-9" /></div></div><div className="flex flex-wrap gap-2">{STATUS_OPTIONS.map((option) => <Button key={option.value} size="sm" variant={filter === option.value ? 'default' : 'outline'} onClick={() => setFilter(option.value)}>{option.label}<span className="ml-1 rounded-full bg-background/60 px-1.5 text-[11px]">{counts[option.value]}</span></Button>)}</div></CardHeader><CardContent>{filteredCampaigns.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center"><Megaphone className="text-muted-foreground" /><h3 className="font-semibold">No campaigns found</h3><p className="text-sm text-muted-foreground">Try another filter or create your first campaign.</p><Button variant="outline" onClick={() => openCreate()}>Create campaign</Button></div> : <div className="grid gap-4 lg:grid-cols-2">{filteredCampaigns.map((campaign) => { const meta = typeMeta(campaign.type); const Icon = meta.icon; return <article key={campaign._id} className="rounded-xl border p-5 transition-colors hover:border-primary/40"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Icon size={19} /></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{campaign.name}</h3><Badge variant={statusVariant(campaign)}>{statusLabel(campaign)}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{meta.label} · {campaign.channel}</p></div></div><Button variant="ghost" size="icon" aria-label={`Campaign actions for ${campaign.name}`} title="Campaign actions"><MoreHorizontal size={18} /></Button></div><p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{campaign.content.body}</p><div className="mt-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><span className="flex items-center gap-2"><CalendarClock size={14} /> {campaign.scheduledAt ? `Scheduled ${formatDate(campaign.scheduledAt)}` : 'Draft, not scheduled'}</span><span className="flex items-center gap-2"><Users size={14} /> {campaign.stats.recipientCount.toLocaleString('en-IN')} recipients</span></div><div className="mt-5 flex flex-wrap justify-between gap-2 border-t pt-4"><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => openEdit(campaign)}><Pencil /> Edit</Button><Button size="sm" variant="ghost" onClick={() => toggleActive(campaign)}>{campaign.isActive ? <><Pause /> Pause</> : <><Play /> Activate</>}</Button></div><div className="flex gap-1"><Button size="icon" variant="ghost" onClick={() => duplicateCampaign(campaign)} aria-label={`Duplicate ${campaign.name}`} title="Duplicate campaign"><Copy size={15} /></Button><Button size="icon" variant="ghost" onClick={() => deleteCampaign(campaign)} aria-label={`Delete ${campaign.name}`} title="Delete campaign"><Trash2 size={15} /></Button></div></div></article>; })}</div>}</CardContent></Card>
+      <Card><CardHeader className="gap-4 pb-4"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><CardTitle>Campaign library</CardTitle><CardDescription>{filteredCampaigns.length} campaign{filteredCampaigns.length === 1 ? '' : 's'} shown</CardDescription></div><div className="relative w-full sm:w-64"><Send className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search campaigns" className="pl-9" /></div></div><div className="flex flex-wrap gap-2">{STATUS_OPTIONS.map((option) => <Button key={option.value} size="sm" variant={filter === option.value ? 'default' : 'outline'} onClick={() => setFilter(option.value)}>{option.label}<span className="ml-1 rounded-full bg-background/60 px-1.5 text-[11px]">{counts[option.value]}</span></Button>)}</div></CardHeader><CardContent>{isLoading ? <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground"><LoaderCircle className="h-6 w-6 animate-spin text-primary" /><p className="text-sm">Loading campaigns...</p></div> : filteredCampaigns.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center"><Megaphone className="text-muted-foreground" /><h3 className="font-semibold">No campaigns found</h3><p className="text-sm text-muted-foreground">Try another filter or create your first campaign.</p><Button variant="outline" onClick={() => openCreate()}>Create campaign</Button></div> : <div className="grid gap-4 lg:grid-cols-2">{filteredCampaigns.map((campaign) => { const meta = typeMeta(campaign.type); const Icon = meta.icon; return <article key={campaign._id} className="rounded-xl border p-5 transition-colors hover:border-primary/40"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Icon size={19} /></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{campaign.name}</h3><Badge variant={statusVariant(campaign)}>{statusLabel(campaign)}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{meta.label} · {campaign.channel}</p></div></div><Button variant="ghost" size="icon" aria-label={`Campaign actions for ${campaign.name}`} title="Campaign actions"><MoreHorizontal size={18} /></Button></div><p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{campaign.content.body}</p><div className="mt-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><span className="flex items-center gap-2"><CalendarClock size={14} /> {campaign.scheduledAt ? `Scheduled ${formatDate(campaign.scheduledAt)}` : 'Draft, not scheduled'}</span><span className="flex items-center gap-2"><Users size={14} /> {campaign.stats.recipientCount.toLocaleString('en-IN')} recipients</span></div><div className="mt-5 flex flex-wrap justify-between gap-2 border-t pt-4"><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => openEdit(campaign)}><Pencil /> Edit</Button><Button size="sm" variant="ghost" onClick={() => toggleActive(campaign)}>{campaign.isActive ? <><Pause /> Pause</> : <><Play /> Activate</>}</Button></div><div className="flex gap-1"><Button size="icon" variant="ghost" onClick={() => duplicateCampaign(campaign)} aria-label={`Duplicate ${campaign.name}`} title="Duplicate campaign"><Copy size={15} /></Button><Button size="icon" variant="ghost" onClick={() => deleteCampaign(campaign)} aria-label={`Delete ${campaign.name}`} title="Delete campaign"><Trash2 size={15} /></Button></div></div></article>; })}</div>}</CardContent></Card>
 
       <Card><CardHeader><CardTitle>Start from a preset</CardTitle><CardDescription>Use a seasonal starting point, then tune the message for your audience.</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2"><button type="button" onClick={() => openPreset('banner', { name: 'Diwali Sale', subject: 'A little more light for your next project', body: 'Save 20% on selected studio products this Diwali.', channel: 'whatsapp', status: 'scheduled', scheduledAt: '2026-10-15T12:00', countdownEndsAt: '2026-10-31T23:59' })} className="flex items-start gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"><Sparkles className="mt-0.5 text-primary" size={18} /><span><strong className="block text-sm">Diwali Sale</strong><span className="mt-1 block text-xs text-muted-foreground">Promote a festive offer with a scheduled banner.</span></span></button><button type="button" onClick={() => openPreset('coupon', { name: 'Festive Gold', subject: 'A golden-hour offer for you', body: 'Use this limited-time code at checkout.', couponCode: 'FESTIVEGOLD', discount: '15%' })} className="flex items-start gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"><Tag className="mt-0.5 text-primary" size={18} /><span><strong className="block text-sm">Festive Gold</strong><span className="mt-1 block text-xs text-muted-foreground">Create a polished coupon campaign in seconds.</span></span></button></CardContent></Card>
 

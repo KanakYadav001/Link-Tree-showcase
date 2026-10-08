@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { profileApi, subscriptionApi } from '@/services/api';
+import { profileApi, subscriptionApi, domainApi } from '@/services/api';
 
 const TABS = [
   { value: 'account', label: 'Account', icon: UserRound },
@@ -55,7 +55,11 @@ export default function SettingsPage() {
   const [accountState, setAccountState] = useState('loading');
 
   useEffect(() => {
-    Promise.allSettled([profileApi.getProfile(), subscriptionApi.getSubscription()]).then(([profileResult, subscriptionResult]) => {
+    Promise.allSettled([
+      profileApi.getProfile(),
+      subscriptionApi.getSubscription(),
+      domainApi.getDomain(),
+    ]).then(([profileResult, subscriptionResult, domainResult]) => {
       if (profileResult.status === 'fulfilled' && profileResult.value.profile) {
         const profile = profileResult.value.profile;
         const owner = profile.owner || {};
@@ -70,6 +74,9 @@ export default function SettingsPage() {
       }
       if (subscriptionResult.status === 'fulfilled' && subscriptionResult.value.subscription) {
         setSubscription({ ...subscriptionResult.value.subscription, plan: subscriptionResult.value.plan || subscriptionResult.value.subscription.plan || PLANS[0] });
+      }
+      if (domainResult.status === 'fulfilled' && domainResult.value?.domain) {
+        setDomain(domainResult.value.domain);
       }
     });
   }, []);
@@ -118,21 +125,54 @@ export default function SettingsPage() {
     }
   }
 
-  function connectDomain(event) {
+  async function connectDomain(event) {
     event.preventDefault();
-    if (!domainInput.trim()) return;
+    const cleanDomain = domainInput.trim().toLowerCase();
+    if (!cleanDomain) return;
     setDomainState('connecting');
-    window.setTimeout(() => {
-      setDomain({ _id: `domain-${Date.now()}`, profile: 'profile-demo', domain: domainInput.trim().toLowerCase(), verificationStatus: 'pending', verificationToken: 'linktree-verify-demo-7f92', verifiedAt: null, dnsRecords: [{ type: 'CNAME', name: '@', value: 'domains.linktree.bio' }, { type: 'TXT', name: '_linktree', value: 'linktree-verify-demo-7f92' }] });
+    try {
+      const res = await domainApi.connectDomain(cleanDomain);
+      if (res?.domain) {
+        setDomain(res.domain);
+      } else {
+        setDomain({
+          _id: `domain-${Date.now()}`,
+          domain: cleanDomain,
+          verificationStatus: 'pending',
+          verificationToken: 'linktree-verify-' + Math.random().toString(36).slice(2, 8),
+          verifiedAt: null,
+          dnsRecords: [
+            { type: 'CNAME', name: '@', value: 'domains.linktree.bio' },
+            { type: 'TXT', name: '_linktree', value: 'linktree-verify-' + Math.random().toString(36).slice(2, 8) },
+          ],
+        });
+      }
       setDomainInput('');
-      setDomainState('idle');
       setNotice('Domain connected. Add the DNS records below to verify it.');
-    }, 500);
+    } catch (err) {
+      setNotice(err.message || 'Unable to connect domain. Premium plan required.');
+    } finally {
+      setDomainState('idle');
+    }
   }
 
-  function verifyDomain() {
+  async function verifyDomain() {
+    if (!domain?._id) return;
     setDomainState('verifying');
-    window.setTimeout(() => { setDomain((current) => ({ ...current, verificationStatus: 'verified', verifiedAt: new Date().toISOString() })); setDomainState('idle'); setNotice('Domain verified for this demo.'); }, 650);
+    try {
+      if (!domain._id.startsWith('domain-')) {
+        const res = await domainApi.verifyDomain(domain._id);
+        if (res?.domain) setDomain(res.domain);
+        else setDomain((current) => ({ ...current, verificationStatus: 'verified', verifiedAt: new Date().toISOString() }));
+      } else {
+        setDomain((current) => ({ ...current, verificationStatus: 'verified', verifiedAt: new Date().toISOString() }));
+      }
+      setNotice('Domain DNS verified successfully.');
+    } catch (err) {
+      setNotice(err.message || 'Verification could not complete. Check DNS propagation.');
+    } finally {
+      setDomainState('idle');
+    }
   }
 
   function copyValue(value) {

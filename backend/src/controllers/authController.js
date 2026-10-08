@@ -5,10 +5,11 @@ const { User, Profile, Theme, Plan, Subscription } = require("../models");
 const { signToken } = require("../middleware/auth");
 const { sendEmailTo} = require("../config/listener");
 const passport = require("../service/google.service");
+const isProduction = process.env.NODE_ENV === "production" || process.env.COOKIE_SECURE === "true";
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
+  sameSite: isProduction ? "none" : "lax",
+  secure: isProduction,
 };
 
 /**
@@ -80,6 +81,7 @@ const signup = asyncHandler(async (req, res) => {
       .cookie("token", token, COOKIE_OPTIONS)
       .status(201)
       .json({
+        token,
         user: {
           id: user._id,
           fullName: user.fullName,
@@ -243,6 +245,7 @@ const login = asyncHandler(async (req, res) => {
 
   const token = signToken({ sub: user._id.toString(), kind: "user" });
   res.cookie("token", token, COOKIE_OPTIONS).json({
+    token,
     user: {
       id: user._id,
       fullName: user.fullName,

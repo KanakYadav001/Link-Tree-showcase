@@ -5,22 +5,30 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { FormField } from '@/components/form/FormField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useAuth } from '@/context/AuthContext';
 import { submitAdminAuthRequest } from './authApi';
 
 /** /admin/login — Internal Super Admin login and MPIN verification. */
 export default function AdminLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { adminLogin } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
-  const [status, setStatus] = useState(location.state?.loggedOut ? 'logged-out' : 'idle');
+  const [status, setStatus] = useState(
+    location.state?.loggedOut
+      ? 'logged-out'
+      : location.state?.sessionExpired
+      ? 'expired'
+      : 'idle'
+  );
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
     setError('');
-    if (status !== 'idle') setStatus('idle');
+    if (status !== 'idle' && status !== 'expired') setStatus('idle');
   }
 
   async function handleSubmit(event) {
@@ -30,9 +38,14 @@ export default function AdminLoginPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await submitAdminAuthRequest('login', form);
-      sessionStorage.setItem('adminSession', JSON.stringify(response.admin));
-      navigate('/admin', { replace: true });
+      if (adminLogin) {
+        await adminLogin(form);
+      } else {
+        const response = await submitAdminAuthRequest('login', form);
+        sessionStorage.setItem('adminSession', JSON.stringify(response.admin));
+      }
+      const destination = location.state?.from?.pathname || '/admin';
+      navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError.message);
       setStatus(requestError.status === 403 ? 'locked' : 'unauthorized');
@@ -63,6 +76,7 @@ export default function AdminLoginPage() {
           </div>
           <div className="auth-form-card">
             {status === 'logged-out' && <p className="auth-success" role="status"><ShieldCheck size={15} /> You’ve been securely signed out.</p>}
+            {status === 'expired' && <p className="auth-error" role="alert"><LockKeyhole size={15} /> Administrator session expired. Please sign in again.</p>}
             {status === 'locked' && <div className="admin-auth-notice admin-auth-notice-locked" role="alert"><LockKeyhole size={17} /><span><strong>Access paused.</strong> {error}</span></div>}
             {status === 'unauthorized' && <p className="auth-error" role="alert">{error}</p>}
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">

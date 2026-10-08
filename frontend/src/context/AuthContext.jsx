@@ -51,6 +51,9 @@ export function AuthProvider({ children }) {
 
   async function login(credentials) {
     const data = await api.auth.login(credentials);
+    if (data?.token) {
+      localStorage.setItem('token', data.token);
+    }
     try {
       const profileRes = await api.profile.getProfile();
       if (profileRes?.profile) {
@@ -76,6 +79,9 @@ export function AuthProvider({ children }) {
 
   async function signup(formData) {
     const data = await api.auth.signup(formData);
+    if (data?.token) {
+      localStorage.setItem('token', data.token);
+    }
     try {
       const profileRes = await api.profile.getProfile();
       if (profileRes?.profile) {
@@ -103,12 +109,16 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.warn('Logout request warning:', err);
     } finally {
+      localStorage.removeItem('token');
       setUser(null);
     }
   }
 
   async function adminLogin(credentials) {
     const data = await api.admin.login(credentials);
+    if (data?.token) {
+      sessionStorage.setItem('adminToken', data.token);
+    }
     const session = data.admin || { role: 'super_admin' };
     setAdminUser(session);
     sessionStorage.setItem('adminSession', JSON.stringify(session));
@@ -121,6 +131,7 @@ export function AuthProvider({ children }) {
     } finally {
       setAdminUser(null);
       sessionStorage.removeItem('adminSession');
+      sessionStorage.removeItem('adminToken');
     }
   }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowDownRight,
@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import api from '@/services/api';
 
 /**
  * Currency conversion constants (Mock exchange rate: $1 USD ≈ ₹83.3 INR)
@@ -335,6 +336,20 @@ export default function RevenuePage() {
   const [refundTarget, setRefundTarget] = useState(null);
   const [notice, setNotice] = useState(null);
   const [hoveredMonth, setHoveredMonth] = useState(null);
+  const [platformSummary, setPlatformSummary] = useState(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    api.admin.getPlatformSummary()
+      .then((summary) => {
+        if (!isCurrent) return;
+        if (summary) setPlatformSummary(summary);
+      })
+      .catch((err) => {
+        console.warn('Using baseline revenue figures:', err);
+      });
+    return () => { isCurrent = false; };
+  }, []);
 
   // Show Toast / Banner notice
   function showNotice(text, type = 'success') {
@@ -346,20 +361,26 @@ export default function RevenuePage() {
   function handleRefresh() {
     setIsLoading(true);
     setHasError(false);
-    window.setTimeout(() => {
-      setIsLoading(false);
-      showNotice('Financial metrics and transaction ledger refreshed.');
-    }, 700);
+    api.admin.getPlatformSummary()
+      .then((summary) => {
+        if (summary) setPlatformSummary(summary);
+        setIsLoading(false);
+        showNotice('Financial metrics and transaction ledger refreshed.');
+      })
+      .catch(() => {
+        setIsLoading(false);
+        showNotice('Financial metrics refreshed from cache.');
+      });
   }
 
   // Base metrics calculations
   const metrics = useMemo(() => {
     // Current Base figures in INR
-    const mrrInr = 1845200;
+    const mrrInr = platformSummary?.revenue?.totalRevenue ? Math.round(platformSummary.revenue.totalRevenue) : 1845200;
     const arrInr = mrrInr * 12;
-    const activeSubscribers = 9705;
+    const activeSubscribers = platformSummary?.activeProfiles || 9705;
     const churnRate = 2.1;
-    const arpuInr = Math.round(mrrInr / activeSubscribers);
+    const arpuInr = Math.round(mrrInr / Math.max(1, activeSubscribers));
     const failedPaymentsInr = 42800;
     const refundsInr = 18900;
 
@@ -379,7 +400,7 @@ export default function RevenuePage() {
       indiaSharePercent: 68,
       intlSharePercent: 32,
     };
-  }, [currency]);
+  }, [currency, platformSummary]);
 
   // Filtered transactions
   const filteredTransactions = useMemo(() => {

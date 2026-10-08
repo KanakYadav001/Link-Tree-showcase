@@ -43,12 +43,10 @@ import RevenuePage from '@/pages/admin/RevenuePage';
 import FeatureFlagsPage from '@/pages/admin/FeatureFlagsPage';
 import MarketplaceAdminPage from '@/pages/admin/MarketplaceAdminPage';
 
-const FALLBACK_USER = { fullName: 'Team Lead' };
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
 export default function App() {
   const { user, adminUser, logout } = useAuth();
-  const activeUser = user || FALLBACK_USER;
-  const activeAdmin = adminUser || FALLBACK_USER;
 
   return (
     <Routes>
@@ -59,7 +57,14 @@ export default function App() {
       <Route path="/checkout" element={<CheckoutPage />} />
 
       {/* Creator / Premium Admin Panel */}
-      <Route path="/dashboard" element={<DashboardLayout user={activeUser} onLogout={logout} />}>
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout user={user} onLogout={logout} />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<ProfileEditorPage />} />
         <Route path="links" element={<LinksPage />} />
         <Route path="products" element={<ProductsPage />} />
@@ -75,7 +80,14 @@ export default function App() {
       </Route>
 
       {/* Graphic Designer Panel */}
-      <Route path="/designer" element={<DesignerLayout user={activeUser} onLogout={logout} />}>
+      <Route
+        path="/designer"
+        element={
+          <ProtectedRoute requireDesigner>
+            <DesignerLayout user={user} onLogout={logout} />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<MyThemesPage />} />
         <Route path="new" element={<ThemeEditorPage />} />
         <Route path="submissions" element={<SubmissionsPage />} />
@@ -84,7 +96,14 @@ export default function App() {
       </Route>
 
       {/* Super Admin Panel */}
-      <Route path="/admin" element={<AdminLayout user={activeAdmin} />}>
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout user={adminUser} />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<UsersPage />} />
         <Route path="themes" element={<ThemeModerationPage />} />
         <Route path="plans" element={<PlansPage />} />

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronRight, CircleAlert, Clock3, Download, Mail, MapPin, MoreHorizontal, Package, Phone, Printer, Search, Truck, UserRound, X } from 'lucide-react';
+import { Check, Clock3, Download, Loader2, Package, Search, Truck } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -138,10 +138,6 @@ export default function OrdersPage() {
     URL.revokeObjectURL(url);
   }
 
-  function printInvoice() {
-    window.print();
-  }
-
   return (
     <div className="flex flex-col gap-6 text-foreground">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -193,7 +189,12 @@ export default function OrdersPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {filteredOrders.length === 0 ? (
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              <p className="text-sm">Loading orders...</p>
+            </div>
+          ) : filteredOrders.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">
               <Package className="text-muted-foreground" />
               <h3 className="font-semibold">No orders in this view</h3>

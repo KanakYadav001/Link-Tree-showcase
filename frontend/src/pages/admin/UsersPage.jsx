@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BriefcaseBusiness,
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import api from '@/services/api';
 
 const MOCK_USERS = [
   {
@@ -136,6 +137,39 @@ export default function UsersPage() {
   const [pendingAction, setPendingAction] = useState(null);
   const [notice, setNotice] = useState('');
 
+  useEffect(() => {
+    let isCurrent = true;
+    api.admin.getUsers()
+      .then((data) => {
+        if (!isCurrent) return;
+        const list = data?.users || (Array.isArray(data) ? data : null);
+        if (Array.isArray(list) && list.length > 0) {
+          const mapped = list.map((u) => ({
+            id: u._id,
+            name: u.fullName || 'Anonymous User',
+            email: u.email || '',
+            initials: (u.fullName || 'User').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase(),
+            accountType: u.accountType || (u.subscription?.tier === 'business' ? 'Business' : 'Creator'),
+            country: u.country || 'India',
+            tier: (u.subscription?.tier || 'free').charAt(0).toUpperCase() + (u.subscription?.tier || 'free').slice(1),
+            status: u.status === 'suspended' ? 'Suspended' : 'Active',
+            joined: new Date(u.createdAt || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+            lastActive: 'Recently active',
+            verified: Boolean(u.isEmailVerified),
+            slug: u.username || u.slug || 'user',
+            links: u.linkCount || 0,
+            views: '0',
+            activity: ['User registered on platform'],
+          }));
+          setUsers(mapped);
+        }
+      })
+      .catch((err) => {
+        console.warn('Using local fallback users:', err);
+      });
+    return () => { isCurrent = false; };
+  }, []);
+
   const selectedUser = users.find((user) => user.id === selectedUserId) || null;
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -158,6 +192,9 @@ export default function UsersPage() {
       const nextStatus = pendingAction.type === 'suspend' ? 'Suspended' : 'Active';
       setUsers((currentUsers) => currentUsers.map((item) => (item.id === user.id ? { ...item, status: nextStatus } : item)));
       setNotice(`${user.name} is now ${nextStatus.toLowerCase()}.`);
+      if (user.id && !user.id.startsWith('usr_')) {
+        api.admin.suspendUser(user.id, pendingAction.type === 'suspend', 'Admin console action').catch(() => {});
+      }
     } else if (pendingAction.type === 'reset') {
       setNotice(`A password reset link was generated for ${user.email}.`);
     } else {
