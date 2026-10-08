@@ -3,7 +3,7 @@ const { getProfileBySlug , getProfileProductsBySlug, createProfileLeadBySlug, re
 const ratelimit = require("../middleware/rateLimiter");
 
 const router = express.Router();
-router.use(ratelimit);
+// router.use(ratelimit);
 
 router.get("/profiles/:slug", getProfileBySlug);
 router.get("/profile/:slug", getProfileBySlug);
