@@ -2,11 +2,13 @@ import { API_BASE_URL } from "@/lib/apiConfig";
 
 async function profileRequest(path, options = {}) {
   const isMultipart = options.body instanceof FormData;
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
   const response = await fetch(`${API_BASE_URL}/profile${path}`, {
     credentials: "include",
     ...options,
     headers: {
       ...(isMultipart ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
   });
