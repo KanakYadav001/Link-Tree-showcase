@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import api from '@/services/api';
+import { toEmbedUrl } from '@/lib/videoUtils';
 
 const BLOCK_TYPES = [
   ['about', 'About', 'Introduce yourself, your work, or your brand.', WandSparkles],
