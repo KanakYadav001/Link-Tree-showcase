@@ -19,7 +19,7 @@ const INITIAL_PROFILE = {
   media: { profilePhotoUrl: '', coverImageUrl: '' },
   contact: { email: 'hello@example.com', phone: '', whatsapp: '', location: 'Bengaluru, India', website: 'https://example.com' },
   ctaButtons: [
-    { label: 'Work with me', type: 'custom', url: 'https://example.com/work', isActive: true, order: 0 },
+    { label: 'Shop products', type: 'custom', url: 'https://example.com/shop', isActive: true, order: 0 },
     { label: 'Message on WhatsApp', type: 'whatsapp', url: 'https://wa.me/919876543210', isActive: true, order: 1 },
   ],
 };
@@ -270,7 +270,7 @@ export default function ProfileEditorPage() {
                 <div key={`${cta.order}-${index}`} className="flex gap-2 rounded-lg border p-3">
                   <GripVertical className="mt-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[1fr_1fr_110px]">
-                    <FormField label="Label" htmlFor={`cta-label-${index}`} error={errors[`cta.${index}.label`]}><Input id={`cta-label-${index}`} value={cta.label} onChange={(event) => updateCta(index, 'label', event.target.value)} maxLength={40} placeholder="Work with me" /></FormField>
+                    <FormField label="Label" htmlFor={`cta-label-${index}`} error={errors[`cta.${index}.label`]}><Input id={`cta-label-${index}`} value={cta.label} onChange={(event) => updateCta(index, 'label', event.target.value)} maxLength={40} placeholder="Shop products" /></FormField>
                     <FormField label="Destination" htmlFor={`cta-url-${index}`} error={errors[`cta.${index}.url`]}><Input id={`cta-url-${index}`} type="url" value={cta.url} onChange={(event) => updateCta(index, 'url', event.target.value)} placeholder="https://..." /></FormField>
                     <FormField label="Type" htmlFor={`cta-type-${index}`}><select id={`cta-type-${index}`} value={cta.type} onChange={(event) => updateCta(index, 'type', event.target.value)} className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"><option value="custom">Custom</option><option value="contact">Contact</option><option value="shop">Shop</option><option value="whatsapp">WhatsApp</option><option value="booking">Booking</option></select></FormField>
                   </div>

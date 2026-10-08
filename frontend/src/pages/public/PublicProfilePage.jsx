@@ -58,7 +58,7 @@ function PublicSection({ children, className = '', id, eyebrow }) {
 }
 
 function ProductGrid({ products, profileSlug, onTrack }) {
-  return <div className="grid gap-4 sm:grid-cols-2">{products.map((product) => <article key={product._id} className="group overflow-hidden rounded-(--profile-button-radius) border shadow-[0_14px_35px_rgb(23_42_58/7%)] transition-transform hover:-translate-y-1" style={{ borderColor: 'color-mix(in srgb, var(--profile-fg) 12%, transparent)', background: 'color-mix(in srgb, var(--profile-bg) 88%, white)' }}><div className="relative overflow-hidden" style={{ background: 'color-mix(in srgb, var(--profile-accent) 12%, var(--profile-bg))' }}>{product.images?.[0] ? <img src={product.images[0]} alt={product.title} className="aspect-[1.7] w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex aspect-[1.7] items-center justify-center"><ShoppingBag size={34} className="opacity-35" /></div>}<Badge className="absolute left-3 top-3 capitalize">{product.type}</Badge></div><div className="flex flex-col gap-3 p-4"><div><div className="flex items-start justify-between gap-2"><h3 className="font-semibold leading-tight">{product.title}</h3><ArrowUpRight size={16} className="shrink-0 opacity-45" /></div><p className="mt-1 text-sm leading-5 opacity-70">{product.description || 'A focused offering from this creator.'}</p>{product.tags?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{product.tags.slice(0, 3).map((tag) => <span key={tag} className="rounded-full border px-2 py-1 text-[10px] font-medium uppercase tracking-wide opacity-70" style={{ borderColor: 'color-mix(in srgb, var(--profile-fg) 15%, transparent)' }}>{tag}</span>)}</div>}</div><div className="flex items-center justify-between gap-3"><p className="font-semibold">{priceLabel(product)}</p><div className="w-28 shrink-0"><ProfileLinkButton link={{ title: product.actionType === 'booking' ? 'Book' : product.actionType === 'download' ? 'Get it' : 'Buy now', url: product.actionType === 'booking' ? '#booking' : `/checkout?profile=${profileSlug}&product=${product._id}`, isFeatured: false }} onClick={() => onTrack('product', product._id)} /></div></div></div></article>)}</div>;
+  return <div className="grid gap-4 sm:grid-cols-2">{products.map((product) => <article key={product._id} className="group overflow-hidden rounded-(--profile-button-radius) border shadow-[0_14px_35px_rgb(23_42_58/7%)] transition-transform hover:-translate-y-1" style={{ borderColor: 'color-mix(in srgb, var(--profile-fg) 12%, transparent)', background: 'color-mix(in srgb, var(--profile-bg) 88%, white)' }}><div className="relative overflow-hidden" style={{ background: 'color-mix(in srgb, var(--profile-accent) 12%, var(--profile-bg))' }}>{product.images?.[0] ? <img src={product.images[0]} alt={product.title} className="aspect-[1.7] w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex aspect-[1.7] items-center justify-center"><ShoppingBag size={34} className="opacity-35" /></div>}<Badge className="absolute left-3 top-3 capitalize">{product.type}</Badge></div><div className="flex flex-col gap-3 p-4"><div><div className="flex items-start justify-between gap-2"><h3 className="font-semibold leading-tight">{product.title}</h3><ArrowUpRight size={16} className="shrink-0 opacity-45" /></div><p className="mt-1 text-sm leading-5 opacity-70">{product.description || 'Quality product from this creator.'}</p>{product.tags?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{product.tags.slice(0, 3).map((tag) => <span key={tag} className="rounded-full border px-2 py-1 text-[10px] font-medium uppercase tracking-wide opacity-70" style={{ borderColor: 'color-mix(in srgb, var(--profile-fg) 15%, transparent)' }}>{tag}</span>)}</div>}</div><div className="flex items-center justify-between gap-3"><p className="font-semibold">{priceLabel(product)}</p><div className="w-28 shrink-0"><ProfileLinkButton link={{ title: product.actionType === 'booking' ? 'Book' : product.actionType === 'download' ? 'Get it' : 'Buy now', url: product.actionType === 'booking' ? '#booking' : `/checkout?profile=${profileSlug}&product=${product._id}`, isFeatured: false }} onClick={() => onTrack('product', product._id)} /></div></div></div></article>)}</div>;
 }
 
 function SocialBar({ socials, onTrack }) {
@@ -77,7 +77,29 @@ function LeadForm({ config, onSubmit }) {
 function ContentBlock({ block, products, profileSlug, onTrack, onLead }) {
   const { config } = block;
   if (block.type === 'about') return <PublicSection eyebrow="About"><div className="rounded-(--profile-button-radius) p-5 shadow-[0_10px_30px_rgb(23_42_58/5%)]" style={{ background: 'color-mix(in srgb, var(--profile-bg) 72%, white)' }}><h2 className="text-lg font-semibold">{config.heading}</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 opacity-75">{config.body}</p></div></PublicSection>;
-  if (block.type === 'product') return <PublicSection id="products" eyebrow="Shop"><div className="mb-3 flex items-end justify-between gap-3"><div className="flex items-center gap-2"><ShoppingBag size={18} /><div><h2 className="text-lg font-semibold">{config.heading || 'Available to work with me'}</h2><p className="mt-0.5 text-xs opacity-60">{products.length} {products.length === 1 ? 'offering' : 'offerings'}</p></div></div></div><ProductGrid products={config.productIds?.length ? products.filter((product) => config.productIds.includes(product._id)) : products} profileSlug={profileSlug} onTrack={onTrack} /></PublicSection>;
+  if (block.type === 'product') {
+    const heading = (!config.heading || config.heading.toLowerCase().includes('work with me')) ? 'Products' : config.heading;
+    return (
+      <PublicSection id="products" eyebrow="Shop">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShoppingBag size={18} />
+            <div>
+              <h2 className="text-lg font-semibold">{heading}</h2>
+              <p className="mt-0.5 text-xs opacity-60">
+                {products.length} {products.length === 1 ? 'product' : 'products'}
+              </p>
+            </div>
+          </div>
+        </div>
+        <ProductGrid
+          products={config.productIds?.length ? products.filter((product) => config.productIds.includes(product._id)) : products}
+          profileSlug={profileSlug}
+          onTrack={onTrack}
+        />
+      </PublicSection>
+    );
+  }
   if (block.type === 'gallery') return <PublicSection eyebrow="Studio life"><h2 className="mb-3 text-lg font-semibold">{config.heading}</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{config.images.map((image) => <img key={image} src={image} alt="Studio gallery" className="aspect-square w-full rounded-(--profile-button-radius) object-cover shadow-sm" loading="lazy" />)}</div></PublicSection>;
   if (block.type === 'video') {
     const rawUrl = config.videoUrl || '';
@@ -407,13 +429,13 @@ function PublicProfileContent({ data }) {
         <div className="mt-1 flex items-center gap-2 text-xs opacity-55">
           <span>{visibleLinks.length} links</span>
           <span>·</span>
-          <span>{data.products.length} offerings</span>
+          <span>{data.products.length} {data.products.length === 1 ? 'product' : 'products'}</span>
         </div>
       </div>
     <SocialBar socials={socials} onTrack={trackClick} />
     <div className="flex w-full flex-col gap-3">{activeCtas.map((cta) => <ProfileLinkButton key={cta.order} link={{ title: cta.label, url: cta.url, isFeatured: cta.order === 0 }} onClick={() => trackClick('cta', cta.order)} />)}</div>
     {visibleLinks.length > 0 && <PublicSection eyebrow="Published links"><div className="flex w-full flex-col gap-3">{visibleLinks.map((link) => <ProfileLinkButton key={link._id} link={link} onClick={() => trackClick('link', link._id)} />)}</div></PublicSection>}
-    <div className="flex w-full flex-col gap-8">{blocks.map((block) => <ContentBlock key={block._id} block={block} products={data.products} profileSlug={data.profile.slug} onTrack={trackClick} onLead={() => { setLeadSubmitted(true); trackClick('lead', block._id); }} />)}{data.products.length > 0 && !hasProductBlock && <ContentBlock block={{ _id: 'fetched-products', type: 'product', order: blocks.length, isVisible: true, config: { heading: 'Work with me' } }} products={data.products} profileSlug={data.profile.slug} onTrack={trackClick} onLead={() => {}} />}</div>
+    <div className="flex w-full flex-col gap-8">{blocks.map((block) => <ContentBlock key={block._id} block={block} products={data.products} profileSlug={data.profile.slug} onTrack={trackClick} onLead={() => { setLeadSubmitted(true); trackClick('lead', block._id); }} />)}{data.products.length > 0 && !hasProductBlock && <ContentBlock block={{ _id: 'fetched-products', type: 'product', order: blocks.length, isVisible: true, config: { heading: 'Products' } }} products={data.products} profileSlug={data.profile.slug} onTrack={trackClick} onLead={() => {}} />}</div>
     
     {/* QR code at bottom side for every profile redirecting to /username */}
     <ProfileQrCard profile={data.profile} />
