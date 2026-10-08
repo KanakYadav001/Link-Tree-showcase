@@ -79,7 +79,41 @@ function ContentBlock({ block, products, profileSlug, onTrack, onLead }) {
   if (block.type === 'about') return <PublicSection eyebrow="About"><div className="rounded-(--profile-button-radius) p-5 shadow-[0_10px_30px_rgb(23_42_58/5%)]" style={{ background: 'color-mix(in srgb, var(--profile-bg) 72%, white)' }}><h2 className="text-lg font-semibold">{config.heading}</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 opacity-75">{config.body}</p></div></PublicSection>;
   if (block.type === 'product') return <PublicSection id="products" eyebrow="Shop"><div className="mb-3 flex items-end justify-between gap-3"><div className="flex items-center gap-2"><ShoppingBag size={18} /><div><h2 className="text-lg font-semibold">{config.heading || 'Available to work with me'}</h2><p className="mt-0.5 text-xs opacity-60">{products.length} {products.length === 1 ? 'offering' : 'offerings'}</p></div></div></div><ProductGrid products={config.productIds?.length ? products.filter((product) => config.productIds.includes(product._id)) : products} profileSlug={profileSlug} onTrack={onTrack} /></PublicSection>;
   if (block.type === 'gallery') return <PublicSection eyebrow="Studio life"><h2 className="mb-3 text-lg font-semibold">{config.heading}</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{config.images.map((image) => <img key={image} src={image} alt="Studio gallery" className="aspect-square w-full rounded-(--profile-button-radius) object-cover shadow-sm" loading="lazy" />)}</div></PublicSection>;
-  if (block.type === 'video') return <PublicSection eyebrow="Watch"><h2 className="mb-3 text-lg font-semibold">{config.heading}</h2><div className="overflow-hidden rounded-(--profile-button-radius) shadow-[0_10px_30px_rgb(23_42_58/7%)]" style={{ background: 'color-mix(in srgb, var(--profile-fg) 8%, transparent)' }}><div className="aspect-video"><iframe className="h-full w-full" src={config.videoUrl} title={config.heading} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div><p className="flex items-center gap-2 p-3 text-sm opacity-75"><Play size={14} /> {config.caption}</p></div></PublicSection>;
+  if (block.type === 'video') {
+    const embedUrl = toEmbedUrl(config.videoUrl);
+    return (
+      <PublicSection eyebrow="Watch">
+        <h2 className="mb-3 text-lg font-semibold">{config.heading}</h2>
+        <div
+          className="overflow-hidden rounded-(--profile-button-radius) shadow-[0_10px_30px_rgb(23_42_58/7%)]"
+          style={{ background: 'color-mix(in srgb, var(--profile-fg) 8%, transparent)' }}
+        >
+          <div className="aspect-video w-full bg-black/10 dark:bg-white/10">
+            {embedUrl ? (
+              <iframe
+                className="h-full w-full border-0"
+                src={embedUrl}
+                title={config.heading || 'Video'}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-xs opacity-50">
+                Invalid video link
+              </div>
+            )}
+          </div>
+          {config.caption && (
+            <p className="flex items-center gap-2 p-3 text-sm opacity-75">
+              <Play size={14} /> {config.caption}
+            </p>
+          )}
+        </div>
+      </PublicSection>
+    );
+  }
   if (block.type === 'testimonial') return <PublicSection eyebrow="Kind words"><figure className="rounded-(--profile-button-radius) p-6 text-center shadow-[0_10px_30px_rgb(23_42_58/5%)]" style={{ background: 'color-mix(in srgb, var(--profile-accent) 8%, var(--profile-bg))' }}><blockquote className="text-lg leading-7">“{config.quote}”</blockquote><figcaption className="mt-4 text-sm opacity-65">{config.name} · {config.role}</figcaption></figure></PublicSection>;
   if (block.type === 'event') return <PublicSection eyebrow="FAQ"><h2 className="mb-3 text-lg font-semibold">{config.heading}</h2><div className="flex flex-col gap-2">{config.items.map((item) => <details key={item.question} className="group rounded-(--profile-button-radius) border p-4 transition-colors open:bg-white/40" style={{ borderColor: 'color-mix(in srgb, var(--profile-fg) 14%, transparent)' }}><summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium">{item.question}<ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><p className="pt-3 text-sm leading-6 opacity-75">{item.answer}</p></details>)}</div></PublicSection>;
   if (block.type === 'contact_form') return <PublicSection eyebrow="Contact"><h2 className="mb-3 text-lg font-semibold">{config.heading}</h2><LeadForm config={config} onSubmit={onLead} /></PublicSection>;
