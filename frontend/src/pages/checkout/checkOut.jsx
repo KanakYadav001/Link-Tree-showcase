@@ -5,8 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { publicApi } from '@/services/api';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const USE_RAZORPAY = import.meta.env.VITE_ENABLE_RAZORPAY === 'true';
 const TAX_RATE = 0.18;
 const SHIPPING_FEE = 99;

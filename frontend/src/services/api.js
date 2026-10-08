@@ -1,11 +1,10 @@
+import { API_BASE_URL } from '@/lib/apiConfig';
+
 /**
  * Centralized API service for Link Tree.
  * Connects frontend to backend endpoints where implemented,
  * with standard error handling, credentials, and fallbacks.
  */
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://link-tree-showcase.onrender.com/api";
 
 /**
  * Low-level HTTP fetch wrapper with cookie credentials and error normalization.
