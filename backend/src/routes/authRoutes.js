@@ -16,7 +16,7 @@ const {
 
 const router = express.Router();
 
-router.use(ratelimit);
+// router.use(ratelimit);
 
 
 router.post("/signup", signup);
