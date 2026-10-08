@@ -15,9 +15,22 @@ export function AuthProvider({ children }) {
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Attempt to load current user session from cookie on mount
+  // Attempt to load current user session from storage or cookie on mount
   useEffect(() => {
     let isCurrent = true;
+
+    // Grab token from OAuth callback redirect if present
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      const urlToken = searchParams.get('token');
+      if (urlToken) {
+        localStorage.setItem('token', urlToken);
+        searchParams.delete('token');
+        const cleanQuery = searchParams.toString();
+        const newUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, document.title, newUrl);
+      }
+    }
 
     async function checkSession() {
       try {

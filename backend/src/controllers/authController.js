@@ -224,8 +224,14 @@ const googleOAuthCallback = asyncHandler(async (req, res) => {
   const user = await processGoogleAuth({ googleId, email, fullName });
   const token = signToken({ sub: user._id.toString(), kind: "user" });
 
-  const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
-  res.cookie("token", token, COOKIE_OPTIONS).redirect(`${clientOrigin}/dashboard`);
+  const clientOrigin =
+    process.env.CLIENT_ORIGIN ||
+    (process.env.NODE_ENV === "production"
+      ? "https://link-tree-showcase.vercel.app"
+      : "http://localhost:5173");
+  res
+    .cookie("token", token, COOKIE_OPTIONS)
+    .redirect(`${clientOrigin}/dashboard?token=${encodeURIComponent(token)}`);
 });
 
 const login = asyncHandler(async (req, res) => {
