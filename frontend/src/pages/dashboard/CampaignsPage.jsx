@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Check, Copy, LoaderCircle, Megaphone, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Sparkles, Tag, Timer, Trash2, Users } from 'lucide-react';
+import { CalendarClock, Check, Copy, Megaphone, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Sparkles, Tag, Timer, Trash2, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
 import { campaignApi } from '@/services/api';
 
 const CAMPAIGN_TYPES = [
@@ -26,24 +27,6 @@ const STATUS_OPTIONS = [
   { value: 'all', label: 'All campaigns' },
   { value: 'active', label: 'Active' },
   { value: 'paused', label: 'Paused' },
-];
-
-const MOCK_CAMPAIGNS = [
-  {
-    _id: 'campaign-1', profile: 'profile-demo', name: 'Diwali Sale', type: 'banner', channel: 'whatsapp', status: 'scheduled', isActive: true,
-    content: { subject: 'A little more light for your next project', body: 'Save 20% on selected studio products this Diwali.' }, scheduledAt: '2026-10-15T06:30:00.000Z', sentAt: null,
-    couponCode: 'DIWALI20', discount: '20%', countdownEndsAt: '2026-10-31T23:59:00.000Z', stats: { recipientCount: 480, sentCount: 0, openedCount: 0, clickedCount: 0 },
-  },
-  {
-    _id: 'campaign-2', profile: 'profile-demo', name: 'Festive Gold', type: 'coupon', channel: 'email', status: 'draft', isActive: false,
-    content: { subject: 'A golden-hour offer for you', body: 'Use FESTIVEGOLD for a special launch discount.' }, scheduledAt: null, sentAt: null,
-    couponCode: 'FESTIVEGOLD', discount: '15%', countdownEndsAt: null, stats: { recipientCount: 920, sentCount: 0, openedCount: 0, clickedCount: 0 },
-  },
-  {
-    _id: 'campaign-3', profile: 'profile-demo', name: 'October studio note', type: 'announcement', channel: 'email', status: 'sent', isActive: true,
-    content: { subject: 'October studio note', body: 'New workshops and field notes are now live.' }, scheduledAt: '2026-10-01T04:00:00.000Z', sentAt: '2026-10-01T04:00:00.000Z',
-    couponCode: '', discount: '', countdownEndsAt: null, stats: { recipientCount: 1260, sentCount: 1260, openedCount: 704, clickedCount: 188 },
-  },
 ];
 
 const EMPTY_FORM = { name: '', type: 'announcement', channel: 'email', status: 'draft', scheduledAt: '', subject: '', body: '', couponCode: '', discount: '', countdownEndsAt: '', isActive: true };
@@ -95,9 +78,9 @@ function createCampaign(form, existing) {
   };
 }
 
-/** /dashboard/campaigns — Mock campaign workspace shaped like the Campaign response. */
+/** /dashboard/campaigns — Live campaigns from /api/campaigns with skeleton loading. */
 export default function CampaignsPage() {
-  const [campaigns, setCampaigns] = useState(MOCK_CAMPAIGNS);
+  const [campaigns, setCampaigns] = useState([]);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -105,7 +88,7 @@ export default function CampaignsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isCurrent = true;
@@ -113,12 +96,13 @@ export default function CampaignsPage() {
     campaignApi.getCampaigns()
       .then((data) => {
         if (!isCurrent) return;
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setCampaigns(data);
         }
       })
-      .catch((err) => {
-        console.warn('Using local fallback campaigns:', err);
+      .catch(() => {
+        if (!isCurrent) return;
+        setCampaigns([]);
       })
       .finally(() => {
         if (isCurrent) setIsLoading(false);
@@ -250,7 +234,29 @@ export default function CampaignsPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">{[['All campaigns', counts.all, Users, 'text-primary'], ['Active', counts.active, Play, 'text-emerald-600'], ['Paused', counts.paused, Pause, 'text-amber-600']].map(([label, count, Icon, color]) => <Card key={label}><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{count}</p></div><div className={`rounded-xl bg-muted p-3 ${color}`}><Icon size={19} /></div></CardContent></Card>)}</div>
 
-      <Card><CardHeader className="gap-4 pb-4"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><CardTitle>Campaign library</CardTitle><CardDescription>{filteredCampaigns.length} campaign{filteredCampaigns.length === 1 ? '' : 's'} shown</CardDescription></div><div className="relative w-full sm:w-64"><Send className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search campaigns" className="pl-9" /></div></div><div className="flex flex-wrap gap-2">{STATUS_OPTIONS.map((option) => <Button key={option.value} size="sm" variant={filter === option.value ? 'default' : 'outline'} onClick={() => setFilter(option.value)}>{option.label}<span className="ml-1 rounded-full bg-background/60 px-1.5 text-[11px]">{counts[option.value]}</span></Button>)}</div></CardHeader><CardContent>{isLoading ? <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground"><LoaderCircle className="h-6 w-6 animate-spin text-primary" /><p className="text-sm">Loading campaigns...</p></div> : filteredCampaigns.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center"><Megaphone className="text-muted-foreground" /><h3 className="font-semibold">No campaigns found</h3><p className="text-sm text-muted-foreground">Try another filter or create your first campaign.</p><Button variant="outline" onClick={() => openCreate()}>Create campaign</Button></div> : <div className="grid gap-4 lg:grid-cols-2">{filteredCampaigns.map((campaign) => { const meta = typeMeta(campaign.type); const Icon = meta.icon; return <article key={campaign._id} className="rounded-xl border p-5 transition-colors hover:border-primary/40"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Icon size={19} /></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{campaign.name}</h3><Badge variant={statusVariant(campaign)}>{statusLabel(campaign)}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{meta.label} · {campaign.channel}</p></div></div><Button variant="ghost" size="icon" aria-label={`Campaign actions for ${campaign.name}`} title="Campaign actions"><MoreHorizontal size={18} /></Button></div><p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{campaign.content.body}</p><div className="mt-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><span className="flex items-center gap-2"><CalendarClock size={14} /> {campaign.scheduledAt ? `Scheduled ${formatDate(campaign.scheduledAt)}` : 'Draft, not scheduled'}</span><span className="flex items-center gap-2"><Users size={14} /> {campaign.stats.recipientCount.toLocaleString('en-IN')} recipients</span></div><div className="mt-5 flex flex-wrap justify-between gap-2 border-t pt-4"><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => openEdit(campaign)}><Pencil /> Edit</Button><Button size="sm" variant="ghost" onClick={() => toggleActive(campaign)}>{campaign.isActive ? <><Pause /> Pause</> : <><Play /> Activate</>}</Button></div><div className="flex gap-1"><Button size="icon" variant="ghost" onClick={() => duplicateCampaign(campaign)} aria-label={`Duplicate ${campaign.name}`} title="Duplicate campaign"><Copy size={15} /></Button><Button size="icon" variant="ghost" onClick={() => deleteCampaign(campaign)} aria-label={`Delete ${campaign.name}`} title="Delete campaign"><Trash2 size={15} /></Button></div></div></article>; })}</div>}</CardContent></Card>
+      <Card><CardHeader className="gap-4 pb-4"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><CardTitle>Campaign library</CardTitle><CardDescription>{filteredCampaigns.length} campaign{filteredCampaigns.length === 1 ? '' : 's'} shown</CardDescription></div><div className="relative w-full sm:w-64"><Send className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search campaigns" className="pl-9" /></div></div><div className="flex flex-wrap gap-2">{STATUS_OPTIONS.map((option) => <Button key={option.value} size="sm" variant={filter === option.value ? 'default' : 'outline'} onClick={() => setFilter(option.value)}>{option.label}<span className="ml-1 rounded-full bg-background/60 px-1.5 text-[11px]">{counts[option.value]}</span></Button>)}</div></CardHeader><CardContent>{isLoading ? (
+  <div className="grid gap-4 lg:grid-cols-2">
+    {[1, 2, 3, 4].map((i) => (
+      <div key={i} className="rounded-xl border p-5 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-10 w-10 rounded-xl" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          </div>
+          <Skeleton className="h-6 w-16 rounded-full" />
+        </div>
+        <Skeleton className="h-8 w-full" />
+        <div className="flex justify-between border-t pt-3">
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-8 w-16" />
+        </div>
+      </div>
+    ))}
+  </div>
+) : filteredCampaigns.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center"><Megaphone className="text-muted-foreground" /><h3 className="font-semibold">No campaigns found</h3><p className="text-sm text-muted-foreground">Try another filter or create your first campaign.</p><Button variant="outline" onClick={() => openCreate()}>Create campaign</Button></div> : <div className="grid gap-4 lg:grid-cols-2">{filteredCampaigns.map((campaign) => { const meta = typeMeta(campaign.type); const Icon = meta.icon; return <article key={campaign._id} className="rounded-xl border p-5 transition-colors hover:border-primary/40"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Icon size={19} /></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{campaign.name}</h3><Badge variant={statusVariant(campaign)}>{statusLabel(campaign)}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{meta.label} · {campaign.channel}</p></div></div><Button variant="ghost" size="icon" aria-label={`Campaign actions for ${campaign.name}`} title="Campaign actions"><MoreHorizontal size={18} /></Button></div><p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{campaign.content.body}</p><div className="mt-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><span className="flex items-center gap-2"><CalendarClock size={14} /> {campaign.scheduledAt ? `Scheduled ${formatDate(campaign.scheduledAt)}` : 'Draft, not scheduled'}</span><span className="flex items-center gap-2"><Users size={14} /> {campaign.stats.recipientCount.toLocaleString('en-IN')} recipients</span></div><div className="mt-5 flex flex-wrap justify-between gap-2 border-t pt-4"><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => openEdit(campaign)}><Pencil /> Edit</Button><Button size="sm" variant="ghost" onClick={() => toggleActive(campaign)}>{campaign.isActive ? <><Pause /> Pause</> : <><Play /> Activate</>}</Button></div><div className="flex gap-1"><Button size="icon" variant="ghost" onClick={() => duplicateCampaign(campaign)} aria-label={`Duplicate ${campaign.name}`} title="Duplicate campaign"><Copy size={15} /></Button><Button size="icon" variant="ghost" onClick={() => deleteCampaign(campaign)} aria-label={`Delete ${campaign.name}`} title="Delete campaign"><Trash2 size={15} /></Button></div></div></article>; })}</div>}</CardContent></Card>
 
       <Card><CardHeader><CardTitle>Start from a preset</CardTitle><CardDescription>Use a seasonal starting point, then tune the message for your audience.</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2"><button type="button" onClick={() => openPreset('banner', { name: 'Diwali Sale', subject: 'A little more light for your next project', body: 'Save 20% on selected studio products this Diwali.', channel: 'whatsapp', status: 'scheduled', scheduledAt: '2026-10-15T12:00', countdownEndsAt: '2026-10-31T23:59' })} className="flex items-start gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"><Sparkles className="mt-0.5 text-primary" size={18} /><span><strong className="block text-sm">Diwali Sale</strong><span className="mt-1 block text-xs text-muted-foreground">Promote a festive offer with a scheduled banner.</span></span></button><button type="button" onClick={() => openPreset('coupon', { name: 'Festive Gold', subject: 'A golden-hour offer for you', body: 'Use this limited-time code at checkout.', couponCode: 'FESTIVEGOLD', discount: '15%' })} className="flex items-start gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"><Tag className="mt-0.5 text-primary" size={18} /><span><strong className="block text-sm">Festive Gold</strong><span className="mt-1 block text-xs text-muted-foreground">Create a polished coupon campaign in seconds.</span></span></button></CardContent></Card>
 

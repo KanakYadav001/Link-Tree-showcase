@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Clock3, Download, Loader2, Package, Search, Truck } from 'lucide-react';
+import { Check, Clock3, Download, Package, Search, Truck } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
 
 const ORDER_TABS = [
@@ -15,14 +16,6 @@ const ORDER_TABS = [
   { value: 'shipped', label: 'Shipped' },
   { value: 'delivered', label: 'Delivered' },
   { value: 'cancelled', label: 'Cancelled' },
-];
-
-const MOCK_ORDERS = [
-  { _id: 'ord-1008', createdAt: '2026-09-30T10:30:00.000Z', buyer: { name: 'Ananya Mehta', email: 'ananya.mehta@example.com', phone: '+91 98765 43120' }, items: [{ product: 'prod-1', nameSnapshot: 'Studio Starter Kit', priceSnapshot: 1999, quantity: 1 }, { product: 'prod-4', nameSnapshot: 'Limited Edition Poster', priceSnapshot: 1200, quantity: 1 }], totalAmount: 3199, currency: 'INR', paymentStatus: 'paid', transaction: { paymentId: 'pay_RZP8J4D2', gateway: 'razorpay', gatewayTransactionId: 'rzp_txn_8J4D2', amount: 3199, currency: 'INR', status: 'succeeded', createdAt: '2026-09-30T10:31:00.000Z' }, orderStatus: 'processing', fulfillmentStatus: 'processing', deliveryInfo: { address: '14 Lake View Road, Bengaluru, Karnataka 560001', notes: 'Please call before delivery.' }, invoiceUrl: null },
-  { _id: 'ord-1007', createdAt: '2026-09-28T15:15:00.000Z', buyer: { name: 'Kabir Shah', email: 'kabir.shah@example.com', phone: '+91 99887 22110' }, items: [{ product: 'prod-3', nameSnapshot: 'The Creator Field Notes', priceSnapshot: 599, quantity: 1 }], totalAmount: 599, currency: 'INR', paymentStatus: 'paid', transaction: { paymentId: 'pay_RZP3Q1L9', gateway: 'razorpay', gatewayTransactionId: 'rzp_txn_3Q1L9', amount: 599, currency: 'INR', status: 'succeeded', createdAt: '2026-09-28T15:16:00.000Z' }, orderStatus: 'completed', fulfillmentStatus: 'delivered', deliveryInfo: { address: '', notes: '' }, invoiceUrl: 'https://example.com/invoices/ord-1007.pdf' },
-  { _id: 'ord-1006', createdAt: '2026-09-27T09:05:00.000Z', buyer: { name: 'Mira Kapoor', email: 'mira.kapoor@example.com', phone: '+91 91234 55678' }, items: [{ product: 'prod-2', nameSnapshot: 'Brand Clarity Workshop', priceSnapshot: 4500, quantity: 1 }], totalAmount: 4500, currency: 'INR', paymentStatus: 'pending', transaction: { paymentId: 'pay_RZP0X7K4', gateway: 'razorpay', gatewayTransactionId: 'rzp_txn_0X7K4', amount: 4500, currency: 'INR', status: 'initiated', createdAt: '2026-09-27T09:06:00.000Z' }, orderStatus: 'new', fulfillmentStatus: 'new', deliveryInfo: { address: '', notes: 'Customer requested a weekday evening slot.' }, invoiceUrl: null },
-  { _id: 'ord-1005', createdAt: '2026-09-23T12:45:00.000Z', buyer: { name: 'Rohan Iyer', email: 'rohan.iyer@example.com', phone: '+91 90011 22334' }, items: [{ product: 'prod-1', nameSnapshot: 'Studio Starter Kit', priceSnapshot: 1999, quantity: 1 }], totalAmount: 1999, currency: 'INR', paymentStatus: 'paid', transaction: { paymentId: 'pay_RZP7N2H1', gateway: 'razorpay', gatewayTransactionId: 'rzp_txn_7N2H1', amount: 1999, currency: 'INR', status: 'succeeded', createdAt: '2026-09-23T12:46:00.000Z' }, orderStatus: 'completed', fulfillmentStatus: 'shipped', deliveryInfo: { address: '22 Palm Grove, Pune, Maharashtra 411001', notes: '' }, invoiceUrl: null },
-  { _id: 'ord-1004', createdAt: '2026-09-21T08:20:00.000Z', buyer: { name: 'Sara Fernandes', email: 'sara.fernandes@example.com', phone: '+91 88877 66554' }, items: [{ product: 'prod-4', nameSnapshot: 'Limited Edition Poster', priceSnapshot: 1200, quantity: 1 }], totalAmount: 1200, currency: 'INR', paymentStatus: 'refunded', transaction: { paymentId: 'pay_RZP5B6T2', gateway: 'razorpay', gatewayTransactionId: 'rzp_txn_5B6T2', amount: 1200, currency: 'INR', status: 'refunded', createdAt: '2026-09-21T08:21:00.000Z' }, orderStatus: 'cancelled', fulfillmentStatus: 'cancelled', deliveryInfo: { address: '8 Rose Lane, Mumbai, Maharashtra 400050', notes: 'Cancelled by buyer.' }, invoiceUrl: null },
 ];
 
 const STATUS_LABELS = { new: 'New', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -47,9 +40,9 @@ function mapToApiStatus(status) {
   return status === 'shipped' || status === 'delivered' ? 'completed' : status;
 }
 
-/** /dashboard/orders — Connected to /api/orders with graceful mock fallback. */
+/** /dashboard/orders — Live orders from /api/orders with skeleton loading. */
 export default function OrdersPage() {
-  const [orders, setOrders] = useState(MOCK_ORDERS);
+  const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -76,8 +69,8 @@ export default function OrdersPage() {
         }
       } catch {
         if (!isCurrent) return;
-        setOrders(MOCK_ORDERS);
-        setIsUsingMock(true);
+        setOrders([]);
+        setIsUsingMock(false);
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -190,9 +183,18 @@ export default function OrdersPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <p className="text-sm">Loading orders...</p>
+            <div className="space-y-3 py-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="flex items-center justify-between gap-4 border-b py-3 last:border-0">
+                  <Skeleton className="h-5 w-24" />
+                  <Skeleton className="h-5 w-20" />
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-5 w-16" />
+                  <Skeleton className="h-5 w-20" />
+                  <Skeleton className="h-6 w-20 rounded-full" />
+                  <Skeleton className="h-8 w-24 rounded-md" />
+                </div>
+              ))}
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">

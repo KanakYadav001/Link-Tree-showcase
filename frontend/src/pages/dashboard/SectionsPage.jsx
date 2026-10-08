@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
 import { toEmbedUrl } from '@/lib/videoUtils';
 
@@ -21,18 +22,6 @@ const BLOCK_TYPES = [
   ['testimonial', 'Testimonial', 'Build trust with a customer quote.', WandSparkles],
   ['event', 'FAQ', 'Answer common questions in an expandable list.', MessageSquareText],
   ['booking', 'Booking', 'Invite visitors to schedule a conversation.', Link2],
-];
-
-const MOCK_BLOCKS = [
-  { _id: 'block-1', type: 'about', order: 0, isVisible: true, config: { heading: 'A little about me', body: 'I help thoughtful brands turn good ideas into clear, useful experiences.' } },
-  { _id: 'block-2', type: 'featured_links', order: 1, isVisible: true, config: { heading: 'Start here', description: 'Read my latest guide to building a calmer content system.', url: 'https://example.com/guide' } },
-  { _id: 'block-3', type: 'product', order: 2, isVisible: true, config: { heading: 'Shop my work', productIds: ['product-1', 'product-2'] } },
-  { _id: 'block-4', type: 'testimonial', order: 3, isVisible: false, config: { quote: 'The clearest and most thoughtful collaboration we have had all year.', name: 'Maya Shah', role: 'Founder, Studio North' } },
-];
-
-const MOCK_PRODUCTS = [
-  { _id: 'product-1', title: 'Brand clarity session', price: '$120' },
-  { _id: 'product-2', title: 'Content planning template', price: '$18' },
 ];
 
 function blockDetails(type) {
@@ -64,13 +53,13 @@ function configValue(block, field) {
   return block.config?.[field] || '';
 }
 
-function Preview({ block }) {
+function Preview({ block, products = [] }) {
   const { label } = blockDetails(block.type);
   const config = block.config || {};
   if (block.type === 'about') return <div><h3 className="font-semibold">{config.heading || label}</h3><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{config.body || 'Add a short introduction to your page.'}</p></div>;
   if (block.type === 'featured_links') return <div><p className="font-semibold">{config.heading || label}</p><p className="mt-1 truncate text-sm text-muted-foreground">{config.description || config.url || 'Add a featured destination.'}</p></div>;
   if (block.type === 'social') return <div><p className="font-semibold">{config.heading || label}</p><div className="mt-2 flex gap-2"><span className="h-6 w-6 rounded-full bg-primary/15" /><span className="h-6 w-6 rounded-full bg-primary/15" /><span className="h-6 w-6 rounded-full bg-primary/15" /></div></div>;
-  if (block.type === 'product') return <div><p className="font-semibold">{config.heading || label}</p><div className="mt-2 flex flex-wrap gap-2">{(config.productIds || []).map((id) => <Badge key={id} variant="secondary">{MOCK_PRODUCTS.find((p) => p._id === id)?.title || 'Product'}</Badge>)}</div></div>;
+  if (block.type === 'product') return <div><p className="font-semibold">{config.heading || label}</p><div className="mt-2 flex flex-wrap gap-2">{(config.productIds || []).map((id) => <Badge key={id} variant="secondary">{(products || []).find((p) => p._id === id)?.title || 'Product'}</Badge>)}</div></div>;
   if (block.type === 'contact_form') return <div><p className="font-semibold">{config.heading || label}</p><div className="mt-2 grid gap-2"><span className="h-7 rounded-md border bg-background" /><span className="h-7 rounded-md border bg-background" /><span className="h-7 w-20 rounded-md bg-primary/15" /></div></div>;
   if (block.type === 'gallery') return <div><p className="mb-2 font-semibold">{config.heading || label}</p><div className="grid grid-cols-2 gap-2">{(config.images || []).map((image, idx) => <img key={idx} src={image} alt="Gallery preview" className="aspect-video w-full rounded object-cover" />)}</div></div>;
   if (block.type === 'video') return <div><p className="mb-2 font-semibold">{config.heading || label}</p><div className="flex aspect-video items-center justify-center rounded bg-muted"><Video className="text-muted-foreground" /></div><p className="mt-2 text-sm text-muted-foreground">{config.caption || 'Add a video caption.'}</p></div>;
@@ -79,7 +68,7 @@ function Preview({ block }) {
   return <div><p className="font-semibold">{config.heading || label}</p><p className="mt-1 text-sm text-muted-foreground">{config.description || 'Add a booking invitation.'}</p><Button className="mt-3" size="sm" variant="outline">{config.buttonLabel || 'Book now'}</Button></div>;
 }
 
-function ConfigFields({ block, onChange }) {
+function ConfigFields({ block, onChange, products = [] }) {
   const update = (field, value) => {
     const nextValue = field === 'videoUrl' ? toEmbedUrl(value) : value;
     onChange({ ...block.config, [field]: nextValue });
@@ -88,7 +77,7 @@ function ConfigFields({ block, onChange }) {
   if (block.type === 'about') return <>{field('heading', 'Heading', 'About this page')}{field('body', 'Body', 'Tell visitors about yourself or your work.', true)}</>;
   if (block.type === 'featured_links') return <>{field('heading', 'Heading', 'Featured link')}{field('description', 'Description', 'What should visitors know?')}{field('url', 'Destination URL', 'https://example.com')}</>;
   if (block.type === 'social') return field('heading', 'Heading', 'Find me online');
-  if (block.type === 'product') return <>{field('heading', 'Heading', 'Featured products')}<FormField label="Products" htmlFor="block-products"><select id="block-products" multiple value={block.config?.productIds || []} onChange={(event) => onChange({ ...block.config, productIds: Array.from(event.target.selectedOptions, (option) => option.value) })} className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">{MOCK_PRODUCTS.map((product) => <option key={product._id} value={product._id}>{product.title} ({product.price})</option>)}</select></FormField></>;
+  if (block.type === 'product') return <>{field('heading', 'Heading', 'Featured products')}<FormField label="Products" htmlFor="block-products"><select id="block-products" multiple value={block.config?.productIds || []} onChange={(event) => onChange({ ...block.config, productIds: Array.from(event.target.selectedOptions, (option) => option.value) })} className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">{products.length ? products.map((product) => <option key={product._id} value={product._id}>{product.title} ({product.currency || '$'}{product.price})</option>) : <option disabled>No products available yet</option>}</select></FormField></>;
   if (block.type === 'contact_form') return <>{field('heading', 'Heading', 'Get in touch')}{field('description', 'Description', 'Have a question? Send a message.')}</>;
   if (block.type === 'gallery') return <>{field('heading', 'Heading', 'Latest work')}<FormField label="Image URLs" htmlFor="block-images" hint="One https:// image URL per line."><Textarea id="block-images" value={(block.config?.images || []).join('\n')} onChange={(event) => update('images', event.target.value.split('\n').map((value) => value.trim()).filter(Boolean))} rows={4} /></FormField></>;
   if (block.type === 'video') return <>{field('heading', 'Heading', 'Watch next')}{field('videoUrl', 'Video URL (YouTube or Vimeo)', 'Paste YouTube link, live stream, or Vimeo URL')}{field('caption', 'Caption', 'A quick look behind the scenes.')}</>;
@@ -100,8 +89,8 @@ function ConfigFields({ block, onChange }) {
 export default function SectionsPage() {
   const [blocks, setBlocks] = useState([]);
   const [savedBlocks, setSavedBlocks] = useState([]);
+  const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUsingMock, setIsUsingMock] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyBlock());
@@ -110,29 +99,40 @@ export default function SectionsPage() {
   useEffect(() => {
     let isCurrent = true;
 
-    async function fetchBlocks() {
+    async function loadData() {
       try {
-        const data = await api.contentBlocks.getContentBlocks();
+        const [blocksRes, productsRes] = await Promise.allSettled([
+          api.contentBlocks.getContentBlocks(),
+          api.products.getProducts()
+        ]);
         if (!isCurrent) return;
-        if (Array.isArray(data) && data.length) {
-          setBlocks(data);
-          setSavedBlocks(data);
-          setIsUsingMock(false);
+        if (blocksRes.status === 'fulfilled') {
+          const data = blocksRes.value;
+          const list = Array.isArray(data) ? data : data?.blocks || [];
+          setBlocks(list);
+          setSavedBlocks(list);
         } else {
-          setBlocks(Array.isArray(data) ? data : []);
-          setSavedBlocks(Array.isArray(data) ? data : []);
+          setBlocks([]);
+          setSavedBlocks([]);
+        }
+        if (productsRes.status === 'fulfilled') {
+          const pData = productsRes.value;
+          const pList = Array.isArray(pData) ? pData : pData?.products || [];
+          setProducts(pList);
+        } else {
+          setProducts([]);
         }
       } catch {
         if (!isCurrent) return;
-        setBlocks(MOCK_BLOCKS);
-        setSavedBlocks(MOCK_BLOCKS);
-        setIsUsingMock(true);
+        setBlocks([]);
+        setSavedBlocks([]);
+        setProducts([]);
       } finally {
         if (isCurrent) setIsLoading(false);
       }
     }
 
-    fetchBlocks();
+    loadData();
     return () => {
       isCurrent = false;
     };
@@ -247,11 +247,6 @@ export default function SectionsPage() {
         <div>
           <div className="flex items-center gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Your page</p>
-            {isUsingMock && (
-              <Badge variant="outline" className="text-[10px] text-muted-foreground border-dashed">
-                Mock / Offline Mode
-              </Badge>
-            )}
           </div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Sections & blocks</h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">Compose the content visitors see below your links.</p>
@@ -269,8 +264,26 @@ export default function SectionsPage() {
               Drag-ready blocks are ordered from top to bottom on your public page.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex min-w-0 flex-col gap-3">
-            {isLoading && <p className="py-10 text-center text-sm text-muted-foreground">Loading sections...</p>}
+          <CardContent className="flex flex-col gap-3">
+            {isLoading && (
+              <div className="flex flex-col gap-3">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-9 w-9 rounded-md" />
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-48" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="h-8 w-8 rounded-md" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {!isLoading && !blocks.length && (
               <div className="rounded-lg border border-dashed py-12 text-center">
                 <p className="font-medium">Your page is ready for its first section</p>
@@ -300,7 +313,7 @@ export default function SectionsPage() {
                           </div>
                           <p className="mt-1 text-sm text-muted-foreground">{blockDetails(block.type).description}</p>
                           <div className="mt-3 rounded-md bg-muted/40 p-3">
-                            <Preview block={block} />
+                            <Preview block={block} products={products} />
                           </div>
                         </div>
                       </div>
@@ -443,7 +456,7 @@ export default function SectionsPage() {
                 ))}
               </select>
             </FormField>
-            <ConfigFields block={form} onChange={(config) => setForm((current) => ({ ...current, config }))} />
+            <ConfigFields block={form} onChange={(config) => setForm((current) => ({ ...current, config }))} products={products} />
           </form>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>

@@ -20,95 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
-
-const MOCK_USERS = [
-  {
-    id: 'usr_1042',
-    name: 'Aarav Mehta',
-    email: 'aarav@northstar.design',
-    initials: 'AM',
-    accountType: 'Business',
-    country: 'India',
-    tier: 'Pro',
-    status: 'Active',
-    joined: '12 Jan 2025',
-    lastActive: 'Today, 10:42 AM',
-    verified: true,
-    slug: 'aarav-mehta',
-    links: 8,
-    views: '24.8K',
-    activity: ['Updated profile information', 'Published a new link', 'Connected Instagram'],
-  },
-  {
-    id: 'usr_1038',
-    name: 'Maya Chen',
-    email: 'maya@mayachen.co',
-    initials: 'MC',
-    accountType: 'Creator',
-    country: 'United States',
-    tier: 'Free',
-    status: 'Active',
-    joined: '02 Feb 2025',
-    lastActive: 'Yesterday, 4:18 PM',
-    verified: false,
-    slug: 'maya-chen',
-    links: 5,
-    views: '8.2K',
-    activity: ['Changed theme to Mono', 'Added a YouTube link', 'Signed in from New York'],
-  },
-  {
-    id: 'usr_1027',
-    name: 'Rohan Kapoor',
-    email: 'rohan@kapoorstudio.in',
-    initials: 'RK',
-    accountType: 'Business',
-    country: 'India',
-    tier: 'Business',
-    status: 'Active',
-    joined: '19 Nov 2024',
-    lastActive: '03 Jun 2025, 1:05 PM',
-    verified: false,
-    slug: 'kapoor-studio',
-    links: 14,
-    views: '61.4K',
-    activity: ['Added a team member', 'Updated business details', 'Exported analytics report'],
-  },
-  {
-    id: 'usr_1019',
-    name: 'Sofia Alvarez',
-    email: 'sofia@studioalvarez.com',
-    initials: 'SA',
-    accountType: 'Business',
-    country: 'Spain',
-    tier: 'Pro',
-    status: 'Suspended',
-    joined: '28 Oct 2024',
-    lastActive: '26 May 2025, 9:31 AM',
-    verified: true,
-    slug: 'studio-alvarez',
-    links: 11,
-    views: '17.6K',
-    activity: ['Account suspended by AdminUser', 'Failed payment retry', 'Updated profile image'],
-  },
-  {
-    id: 'usr_1006',
-    name: 'Noah Williams',
-    email: 'noah@nwilliams.com',
-    initials: 'NW',
-    accountType: 'Creator',
-    country: 'United Kingdom',
-    tier: 'Pro',
-    status: 'Active',
-    joined: '07 Sep 2024',
-    lastActive: '01 Jun 2025, 11:26 AM',
-    verified: false,
-    slug: 'noah-williams',
-    links: 9,
-    views: '12.1K',
-    activity: ['Added a product', 'Viewed conversion analytics', 'Published a new link'],
-  },
-];
 
 const FILTERS = [
   { key: 'tier', label: 'All tiers', options: ['Free', 'Pro', 'Business'] },
@@ -130,12 +43,13 @@ function UserAvatar({ user, large = false }) {
 }
 
 export default function UsersPage() {
-  const [users, setUsers] = useState(MOCK_USERS);
+  const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ tier: '', accountType: '', country: '', status: '' });
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [notice, setNotice] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isCurrent = true;
@@ -143,7 +57,7 @@ export default function UsersPage() {
       .then((data) => {
         if (!isCurrent) return;
         const list = data?.users || (Array.isArray(data) ? data : null);
-        if (Array.isArray(list) && list.length > 0) {
+        if (Array.isArray(list)) {
           const mapped = list.map((u) => ({
             id: u._id,
             name: u.fullName || 'Anonymous User',
@@ -162,10 +76,16 @@ export default function UsersPage() {
             activity: ['User registered on platform'],
           }));
           setUsers(mapped);
+        } else {
+          setUsers([]);
         }
       })
       .catch((err) => {
-        console.warn('Using local fallback users:', err);
+        console.warn('Error fetching users:', err);
+        if (isCurrent) setUsers([]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
       });
     return () => { isCurrent = false; };
   }, []);
@@ -254,18 +174,41 @@ export default function UsersPage() {
                 <tr><th className="px-6 py-3 font-medium">User</th><th className="px-4 py-3 font-medium">Account</th><th className="px-4 py-3 font-medium">Plan</th><th className="px-4 py-3 font-medium">Country</th><th className="px-4 py-3 font-medium">Status</th><th className="px-6 py-3 text-right font-medium">Action</th></tr>
               </thead>
               <tbody className="divide-y">
-                {filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50/80">
-                    <td className="px-6 py-4"><button type="button" onClick={() => setSelectedUserId(user.id)} className="flex items-center gap-3 text-left"><UserAvatar user={user} /><span><span className="block font-medium text-foreground">{user.name}</span><span className="block text-xs text-muted-foreground">{user.email}</span></span></button></td>
-                    <td className="px-4 py-4 text-muted-foreground">{user.accountType}</td><td className="px-4 py-4"><Badge variant="outline">{user.tier}</Badge></td><td className="px-4 py-4 text-muted-foreground">{user.country}</td><td className="px-4 py-4"><StatusBadge status={user.status} /></td>
-                    <td className="px-6 py-4 text-right"><Button variant="ghost" size="sm" onClick={() => setSelectedUserId(user.id)}><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Open {user.name}</span></Button></td>
-                  </tr>
-                ))}
+                {isLoading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i} className="hover:bg-slate-50/80">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <Skeleton className="h-9 w-9 rounded-full shrink-0" />
+                          <div className="space-y-1">
+                            <Skeleton className="h-4 w-32" />
+                            <Skeleton className="h-3 w-40" />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4"><Skeleton className="h-4 w-16" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-6 w-14 rounded-md" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-4 w-20" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-6 w-16 rounded-full" /></td>
+                      <td className="px-6 py-4 text-right"><Skeleton className="h-8 w-8 rounded-md ml-auto" /></td>
+                    </tr>
+                  ))
+                ) : (
+                  filteredUsers.map((user) => (
+                    <tr key={user.id} className="hover:bg-slate-50/80">
+                      <td className="px-6 py-4"><button type="button" onClick={() => setSelectedUserId(user.id)} className="flex items-center gap-3 text-left"><UserAvatar user={user} /><span><span className="block font-medium text-foreground">{user.name}</span><span className="block text-xs text-muted-foreground">{user.email}</span></span></button></td>
+                      <td className="px-4 py-4 text-muted-foreground">{user.accountType}</td><td className="px-4 py-4"><Badge variant="outline">{user.tier}</Badge></td><td className="px-4 py-4 text-muted-foreground">{user.country}</td><td className="px-4 py-4"><StatusBadge status={user.status} /></td>
+                      <td className="px-6 py-4 text-right"><Button variant="ghost" size="sm" onClick={() => setSelectedUserId(user.id)}><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Open {user.name}</span></Button></td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
-          {!filteredUsers.length && <div className="px-6 py-12 text-center text-sm text-muted-foreground">No accounts match these filters.</div>}
-          <div className="border-t px-6 py-3 text-xs text-muted-foreground">Showing {filteredUsers.length} of {users.length} accounts</div>
+          {!isLoading && !filteredUsers.length && <div className="px-6 py-12 text-center text-sm text-muted-foreground">No accounts match these filters.</div>}
+          <div className="border-t px-6 py-3 text-xs text-muted-foreground">
+            {isLoading ? <Skeleton className="h-4 w-36" /> : `Showing ${filteredUsers.length} of ${users.length} accounts`}
+          </div>
         </CardContent>
       </Card>
 
@@ -274,7 +217,15 @@ export default function UsersPage() {
       <Dialog open={Boolean(pendingAction)} onOpenChange={(open) => !open && setPendingAction(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>{actionCopy?.[0]}</DialogTitle><DialogDescription>{actionCopy?.[1]}</DialogDescription></DialogHeader>
-          <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm"><UserAvatar user={pendingUser || MOCK_USERS[0]} /><div><p className="font-medium">{pendingUser?.name}</p><p className="text-muted-foreground">{pendingUser?.email}</p></div></div>
+          {pendingUser && (
+            <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+              <UserAvatar user={pendingUser} />
+              <div>
+                <p className="font-medium">{pendingUser.name}</p>
+                <p className="text-muted-foreground">{pendingUser.email}</p>
+              </div>
+            </div>
+          )}
           <DialogFooter><Button variant="outline" onClick={() => setPendingAction(null)}>Cancel</Button><Button variant={pendingAction?.type === 'suspend' ? 'destructive' : 'default'} onClick={confirmAction}>Confirm action</Button></DialogFooter>
         </DialogContent>
       </Dialog>

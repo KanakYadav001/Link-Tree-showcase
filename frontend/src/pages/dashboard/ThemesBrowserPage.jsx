@@ -8,215 +8,10 @@ import { Input } from '@/components/ui/input';
 import { ProfileThemeProvider } from '@/theme/ThemeProvider';
 import { ProfileLinkButton } from '@/components/ui/shared/ProfileLinkButton';
 import api from '@/services/api';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const CATEGORIES = [{ value: 'india', label: 'India', icon: MapPinned }, { value: 'global', label: 'Global', icon: Globe2 }];
 const PREVIEW_LINKS = [{ _id: 'preview-1', title: 'Featured link', url: '#', isFeatured: true }, { _id: 'preview-2', title: 'Explore the latest work', url: '#' }, { _id: 'preview-3', title: 'Book a conversation', url: '#' }];
-
-const MOCK_THEMES = [
-  // --- INDIA REGION ---
-  {
-    _id: 'theme-monsoon',
-    name: 'Monsoon Studio',
-    slug: 'monsoon-studio',
-    category: 'india',
-    subCategory: 'Creator',
-    tier: 'free',
-    status: 'published',
-    isFeatured: true,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=600&q=80',
-    usageCount: 284,
-    settings: {
-      background: { type: 'gradient', color: '#e8f3f1', gradient: 'linear-gradient(145deg, #d9f0ed, #f6efe3)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Playfair Display', serif", textColor: '#183c3b' },
-      buttonStyle: { shape: 'rounded', backgroundColor: '#166b67', textColor: '#ffffff', border: 'none' },
-      accentColor: '#166b67',
-      layout: { maxWidth: 580, spacing: 'comfortable' },
-      animations: { pageEnter: 'fade', buttonHover: 'lift', speedMs: 220 },
-    },
-  },
-  {
-    _id: 'theme-jaipur',
-    name: 'Jaipur Terracotta',
-    slug: 'jaipur-terracotta',
-    category: 'india',
-    subCategory: 'Artisan',
-    tier: 'free',
-    status: 'published',
-    isFeatured: true,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=600&q=80',
-    usageCount: 312,
-    settings: {
-      background: { type: 'gradient', color: '#fbf3e8', gradient: 'linear-gradient(145deg, #fdf6ee, #f7d6be)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Playfair Display', serif", textColor: '#3d2419' },
-      buttonStyle: { shape: 'pill', backgroundColor: '#bd6c3b', textColor: '#ffffff', border: 'none' },
-      accentColor: '#bd6c3b',
-      layout: { maxWidth: 600, spacing: 'spacious' },
-      animations: { pageEnter: 'slide-up', buttonHover: 'scale', speedMs: 240 },
-    },
-  },
-  {
-    _id: 'theme-varanasi',
-    name: 'Varanasi Silk',
-    slug: 'varanasi-silk',
-    category: 'india',
-    subCategory: 'Festive',
-    tier: 'premium',
-    status: 'published',
-    isFeatured: true,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
-    usageCount: 195,
-    settings: {
-      background: { type: 'gradient', color: '#1a0b2e', gradient: 'linear-gradient(140deg, #1f0b2e 0%, #2e1047 50%, #0c2b33 100%)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Playfair Display', serif", textColor: '#fdf0d5' },
-      buttonStyle: { shape: 'rounded', backgroundColor: '#00b4d8', textColor: '#0f172a', border: 'none' },
-      accentColor: '#00b4d8',
-      layout: { maxWidth: 580, spacing: 'comfortable' },
-      animations: { pageEnter: 'fade', buttonHover: 'lift', speedMs: 220 },
-    },
-  },
-  {
-    _id: 'theme-himalayan',
-    name: 'Himalayan Mist',
-    slug: 'himalayan-mist',
-    category: 'india',
-    subCategory: 'Nature',
-    tier: 'free',
-    status: 'published',
-    isFeatured: false,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80',
-    usageCount: 228,
-    settings: {
-      background: { type: 'gradient', color: '#f4f7f4', gradient: 'linear-gradient(150deg, #f4f7f4 0%, #e1ebe2 100%)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Inter', sans-serif", textColor: '#193322' },
-      buttonStyle: { shape: 'rounded', backgroundColor: '#20402c', textColor: '#ffffff', border: 'none' },
-      accentColor: '#20402c',
-      layout: { maxWidth: 560, spacing: 'comfortable' },
-      animations: { pageEnter: 'fade', buttonHover: 'lift', speedMs: 200 },
-    },
-  },
-
-  // --- GLOBAL REGION ---
-  {
-    _id: 'theme-cyberpunk',
-    name: 'Cyberpunk Neon',
-    slug: 'cyberpunk-neon',
-    category: 'global',
-    subCategory: 'Tech',
-    tier: 'free',
-    status: 'published',
-    isFeatured: true,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=600&q=80',
-    usageCount: 420,
-    settings: {
-      background: { type: 'gradient', color: '#090a0f', gradient: 'linear-gradient(135deg, #090a0f 0%, #150d2a 50%, #0d1b2a 100%)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Inter', sans-serif", textColor: '#f8fafc' },
-      buttonStyle: { shape: 'pill', backgroundColor: '#06b6d4', textColor: '#090a0f', border: 'none' },
-      accentColor: '#06b6d4',
-      layout: { maxWidth: 580, spacing: 'comfortable' },
-      animations: { pageEnter: 'fade', buttonHover: 'lift', speedMs: 200 },
-    },
-  },
-  {
-    _id: 'theme-obsidian-gold',
-    name: 'Obsidian & Gold',
-    slug: 'obsidian-gold',
-    category: 'global',
-    subCategory: 'Luxury',
-    tier: 'premium',
-    status: 'published',
-    isFeatured: true,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
-    usageCount: 388,
-    settings: {
-      background: { type: 'gradient', color: '#0d0f12', gradient: 'linear-gradient(180deg, #0a0b0d 0%, #17191e 100%)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Playfair Display', serif", textColor: '#f5eedc' },
-      buttonStyle: { shape: 'rounded', backgroundColor: '#d4af37', textColor: '#111315', border: 'none' },
-      accentColor: '#d4af37',
-      layout: { maxWidth: 600, spacing: 'spacious' },
-      animations: { pageEnter: 'fade', buttonHover: 'scale', speedMs: 240 },
-    },
-  },
-  {
-    _id: 'theme-sunset',
-    name: 'Sunset Boulevard',
-    slug: 'sunset-boulevard',
-    category: 'global',
-    subCategory: 'Lifestyle',
-    tier: 'free',
-    status: 'published',
-    isFeatured: true,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80',
-    usageCount: 462,
-    settings: {
-      background: { type: 'gradient', color: '#ff9a9e', gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #a1c4fd 100%)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Inter', sans-serif", textColor: '#2d1537' },
-      buttonStyle: { shape: 'pill', backgroundColor: '#2d1537', textColor: '#ffffff', border: 'none' },
-      accentColor: '#ff6b8b',
-      layout: { maxWidth: 580, spacing: 'comfortable' },
-      animations: { pageEnter: 'fade', buttonHover: 'lift', speedMs: 220 },
-    },
-  },
-  {
-    _id: 'theme-matcha',
-    name: 'Matcha & Sage',
-    slug: 'matcha-sage',
-    category: 'global',
-    subCategory: 'Wellness',
-    tier: 'free',
-    status: 'published',
-    isFeatured: false,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80',
-    usageCount: 295,
-    settings: {
-      background: { type: 'gradient', color: '#0f241d', gradient: 'linear-gradient(160deg, #0f241d 0%, #1a382e 60%, #0c1a15 100%)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Playfair Display', serif", textColor: '#e8f5e9' },
-      buttonStyle: { shape: 'pill', backgroundColor: '#40916c', textColor: '#ffffff', border: 'none' },
-      accentColor: '#52b788',
-      layout: { maxWidth: 580, spacing: 'comfortable' },
-      animations: { pageEnter: 'fade', buttonHover: 'lift', speedMs: 200 },
-    },
-  },
-  {
-    _id: 'theme-coastline',
-    name: 'Coastline Notes',
-    slug: 'coastline-notes',
-    category: 'global',
-    subCategory: 'Minimal',
-    tier: 'free',
-    status: 'published',
-    isFeatured: false,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=80',
-    usageCount: 512,
-    settings: {
-      background: { type: 'solid', color: '#f3f7f7' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Inter', sans-serif", textColor: '#17252a' },
-      buttonStyle: { shape: 'rounded', backgroundColor: '#17252a', textColor: '#ffffff', border: 'none' },
-      accentColor: '#17252a',
-      layout: { maxWidth: 620, spacing: 'compact' },
-      animations: { pageEnter: 'fade', buttonHover: 'scale', speedMs: 180 },
-    },
-  },
-  {
-    _id: 'theme-lavender',
-    name: 'Aesthetic Lavender',
-    slug: 'aesthetic-lavender',
-    category: 'global',
-    subCategory: 'Beauty',
-    tier: 'free',
-    status: 'published',
-    isFeatured: true,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1528722828814-77b9b83aafb2?auto=format&fit=crop&w=600&q=80',
-    usageCount: 341,
-    settings: {
-      background: { type: 'gradient', color: '#f3e8ff', gradient: 'linear-gradient(135deg, #f3e8ff 0%, #ede9fe 50%, #fce7f3 100%)' },
-      typography: { fontFamily: "'Inter', sans-serif", headingFontFamily: "'Playfair Display', serif", textColor: '#3b185f' },
-      buttonStyle: { shape: 'pill', backgroundColor: '#7c3aed', textColor: '#ffffff', border: 'none' },
-      accentColor: '#7c3aed',
-      layout: { maxWidth: 560, spacing: 'comfortable' },
-      animations: { pageEnter: 'fade', buttonHover: 'lift', speedMs: 200 },
-    },
-  },
-];
 
 function ThemePreview({ theme, compact = false }) {
   return (
@@ -281,7 +76,8 @@ function ThemeCard({ theme, isCurrent, hasPremiumAccess, onPreview, onApply }) {
 
 /** /dashboard/themes — Theme library browser: preview and apply India and Global themes. */
 export default function ThemesBrowserPage() {
-  const [allThemes, setAllThemes] = useState(MOCK_THEMES);
+  const [allThemes, setAllThemes] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [category, setCategory] = useState('india');
   const [tier, setTier] = useState('all');
   const [subCategory, setSubCategory] = useState('all');
@@ -289,13 +85,13 @@ export default function ThemesBrowserPage() {
   const [selectedTheme, setSelectedTheme] = useState(null);
   const [currentThemeSlug, setCurrentThemeSlug] = useState('monsoon-studio');
   const [notice, setNotice] = useState('');
-  const [isUsingMock, setIsUsingMock] = useState(false);
   const [hasPremiumAccess, setHasPremiumAccess] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
 
     async function loadThemes() {
+      setIsLoading(true);
       try {
         const [themesData, profileData] = await Promise.all([
           api.themes.getPublishedThemes(),
@@ -303,32 +99,8 @@ export default function ThemesBrowserPage() {
         ]);
         if (!isCurrent) return;
 
-        if (Array.isArray(themesData) && themesData.length > 0) {
-          const dbSlugMap = new Map(themesData.map((t) => [t.slug, t]));
-          const merged = themesData.map((theme) => {
-            const mock = MOCK_THEMES.find((m) => m.slug === theme.slug);
-            return {
-              ...mock,
-              ...theme,
-              settings: {
-                ...(mock?.settings || {}),
-                ...(theme.settings || {}),
-              },
-            };
-          });
-
-          MOCK_THEMES.forEach((mock) => {
-            if (!dbSlugMap.has(mock.slug)) {
-              merged.push(mock);
-            }
-          });
-
-          setAllThemes(merged);
-          setIsUsingMock(false);
-        } else {
-          setAllThemes(MOCK_THEMES);
-          setIsUsingMock(true);
-        }
+        const list = Array.isArray(themesData) ? themesData : (themesData?.themes || []);
+        setAllThemes(list);
 
         if (profileData?.profile) {
           const tier = profileData.profile.owner?.subscription?.tier || profileData.profile.subscription?.tier || 'free';
@@ -339,8 +111,11 @@ export default function ThemesBrowserPage() {
         }
       } catch {
         if (!isCurrent) return;
-        setAllThemes(MOCK_THEMES);
-        setIsUsingMock(true);
+        setAllThemes([]);
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
       }
     }
 
@@ -379,7 +154,7 @@ export default function ThemesBrowserPage() {
       return;
     }
 
-    if (!isUsingMock && theme._id && !theme._id.startsWith('theme-')) {
+    if (theme._id) {
       try {
         await api.profile.updateProfile({ appliedTheme: theme._id });
       } catch (err) {
@@ -399,11 +174,6 @@ export default function ThemesBrowserPage() {
         <div>
           <div className="flex items-center gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Marketplace</p>
-            {isUsingMock && (
-              <Badge variant="outline" className="text-[10px] text-muted-foreground border-dashed">
-                Mock / Offline Mode
-              </Badge>
-            )}
           </div>
           <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight">Theme library</h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">Find a visual starting point for your public profile, then make it yours.</p>
@@ -459,7 +229,26 @@ export default function ThemesBrowserPage() {
         </div>
       </div>
 
-      {themes.length === 0 ? (
+      {isLoading ? (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="overflow-hidden rounded-xl border bg-card p-4 space-y-4">
+              <Skeleton className="aspect-[1.35] w-full rounded-lg" />
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-2 flex-1">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
+                <Skeleton className="h-5 w-14 rounded-full" />
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <Skeleton className="h-8 w-20 rounded-md" />
+                <Skeleton className="h-8 w-24 rounded-md" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : themes.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
             <Search className="text-muted-foreground" />

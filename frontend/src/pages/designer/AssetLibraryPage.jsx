@@ -22,27 +22,12 @@ const UPLOAD_RULES = {
   icons: { label: 'icon file', accept: 'image/svg+xml,image/png', types: ['image/svg+xml', 'image/png'], maxBytes: 2 * 1024 * 1024, maxLabel: '2 MB', dimensions: { desktop: [16, 16], max: [512, 512] } },
 };
 
-const MOCK_ASSETS = {
-  backgrounds: [
-    { id: 'bg-quiet-tide', name: 'Quiet tide', kind: 'Gradient', description: 'Soft ocean blue with a warm paper lift.', preview: 'linear-gradient(135deg, #dcecf0 0%, #f7f1e8 100%)', variants: ['desktop', 'tablet', 'mobile'], updatedAt: '2026-09-28' },
-    { id: 'bg-saffron-dusk', name: 'Saffron dusk', kind: 'Image', description: 'A sunlit field for editorial and travel themes.', preview: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=800&q=80', variants: ['desktop', 'tablet'], updatedAt: '2026-09-18' },
-  ],
-  buttons: [
-    { id: 'button-soft', name: 'Soft outline', kind: 'Outline', description: 'Rounded outline with a quiet hover lift.', preview: 'outline', shape: 'rounded', updatedAt: '2026-09-24' },
-    { id: 'button-signal', name: 'Signal pill', kind: 'Solid', description: 'High-contrast pill for featured links.', preview: 'solid', shape: 'pill', updatedAt: '2026-09-11' },
-  ],
-  typography: [
-    { id: 'type-editorial', name: 'Editorial pair', kind: 'Playfair Display + Inter', description: 'Expressive headings with a highly readable body.', preview: 'Aa', headingFont: 'Georgia, serif', bodyFont: 'Inter, sans-serif', updatedAt: '2026-09-21' },
-    { id: 'type-studio', name: 'Studio bold', kind: 'Poppins', description: 'Confident geometric type for product-led pages.', preview: 'Aa', headingFont: 'Trebuchet MS, sans-serif', bodyFont: 'Inter, sans-serif', updatedAt: '2026-08-30' },
-  ],
-  palettes: [
-    { id: 'palette-citrus', name: 'Citrus desk', kind: '4 colors', description: 'Paper, ink, marigold, and clay.', preview: ['#fff7df', '#302617', '#e9a23b', '#cf5c36'], updatedAt: '2026-09-15' },
-    { id: 'palette-ink', name: 'Ink and brass', kind: '4 colors', description: 'A dark editorial palette with a warm accent.', preview: ['#17191d', '#f6f2e9', '#d8b26e', '#52616b'], updatedAt: '2026-08-22' },
-  ],
-  icons: [
-    { id: 'icons-social', name: 'Social essentials', kind: '24 icons', description: 'A compact set for profile links and contact actions.', preview: 'social', updatedAt: '2026-09-20' },
-    { id: 'icons-arrow', name: 'Arrow marks', kind: '12 icons', description: 'Directional marks for buttons and navigation.', preview: 'arrow', updatedAt: '2026-08-17' },
-  ],
+const EMPTY_ASSETS = {
+  backgrounds: [],
+  buttons: [],
+  typography: [],
+  palettes: [],
+  icons: [],
 };
 
 const TAB_COPY = {
@@ -59,7 +44,7 @@ function formatDate(value) {
 
 export default function AssetLibraryPage() {
   const [activeTab, setActiveTab] = useState('backgrounds');
-  const [assets, setAssets] = useState(MOCK_ASSETS);
+  const [assets, setAssets] = useState(EMPTY_ASSETS);
   const [previewAsset, setPreviewAsset] = useState(null);
   const [renameAsset, setRenameAsset] = useState(null);
   const [renameValue, setRenameValue] = useState('');
@@ -130,7 +115,39 @@ export default function AssetLibraryPage() {
       {notice.message && <div className={`rounded-lg border px-4 py-3 text-sm ${notice.type === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`} role="status">{notice.message}</div>}
       {uploadError && <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><X size={16} className="mt-0.5 shrink-0" />{uploadError}</div>}
 
-      <Card className="overflow-hidden"><div className="flex overflow-x-auto border-b bg-muted/30 p-1">{TABS.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => { setActiveTab(id); setUploadError(''); }} className={`flex shrink-0 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-xs font-medium transition-colors sm:flex-1 ${activeTab === id ? 'bg-background text-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}><Icon size={15} />{label}</button>)}</div><CardHeader className="gap-1 pb-4"><div className="flex items-start justify-between gap-4"><div><CardTitle>{TABS.find((tab) => tab.id === activeTab)?.label}</CardTitle><CardDescription className="mt-1">{TAB_COPY[activeTab]}</CardDescription></div><Badge variant="secondary">{visibleAssets.length} assets</Badge></div></CardHeader><CardContent className="space-y-5"><UploadRules tab={activeTab} variant={variant} setVariant={setVariant} rules={activeRules} onUpload={() => uploadInputRef.current?.click()} /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{visibleAssets.map((asset) => <AssetCard key={asset.id} asset={asset} tab={activeTab} onPreview={() => setPreviewAsset(asset)} onRename={() => { setRenameAsset(asset); setRenameValue(asset.name); }} onDelete={() => deleteAsset(asset)} onReuse={() => reuseAsset(asset)} onAddVariant={(nextVariant) => { setVariant(nextVariant); setUploadTarget(asset.id); window.setTimeout(() => uploadInputRef.current?.click(), 0); }} />)}</div></CardContent></Card>
+      <Card className="overflow-hidden">
+        <div className="flex overflow-x-auto border-b bg-muted/30 p-1">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" onClick={() => { setActiveTab(id); setUploadError(''); }} className={`flex shrink-0 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-xs font-medium transition-colors sm:flex-1 ${activeTab === id ? 'bg-background text-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
+              <Icon size={15} />{label}
+            </button>
+          ))}
+        </div>
+        <CardHeader className="gap-1 pb-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <CardTitle>{TABS.find((tab) => tab.id === activeTab)?.label}</CardTitle>
+              <CardDescription className="mt-1">{TAB_COPY[activeTab]}</CardDescription>
+            </div>
+            <Badge variant="secondary">{visibleAssets.length} assets</Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <UploadRules tab={activeTab} variant={variant} setVariant={setVariant} rules={activeRules} onUpload={() => uploadInputRef.current?.click()} />
+          {visibleAssets.length === 0 ? (
+            <div className="rounded-xl border border-dashed p-10 text-center">
+              <p className="font-medium text-sm">No {activeRules.label}s uploaded yet</p>
+              <p className="mt-1 text-xs text-muted-foreground">Upload your custom {activeRules.label} to make it available across your theme projects.</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleAssets.map((asset) => (
+                <AssetCard key={asset.id} asset={asset} tab={activeTab} onPreview={() => setPreviewAsset(asset)} onRename={() => { setRenameAsset(asset); setRenameValue(asset.name); }} onDelete={() => deleteAsset(asset)} onReuse={() => reuseAsset(asset)} onAddVariant={(nextVariant) => { setVariant(nextVariant); setUploadTarget(asset.id); window.setTimeout(() => uploadInputRef.current?.click(), 0); }} />
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Dialog open={previewAsset !== null} onOpenChange={(open) => !open && setPreviewAsset(null)}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{previewAsset?.name}</DialogTitle><DialogDescription>{previewAsset?.description}</DialogDescription></DialogHeader>{previewAsset && <AssetPreview asset={previewAsset} tab={activeTab} />}</DialogContent></Dialog>
       <Dialog open={renameAsset !== null} onOpenChange={(open) => !open && setRenameAsset(null)}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>Rename asset</DialogTitle><DialogDescription>Use a clear name your future themes will be able to scan quickly.</DialogDescription></DialogHeader><Input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && renameSelectedAsset()} /><DialogFooter><Button variant="outline" onClick={() => setRenameAsset(null)}>Cancel</Button><Button onClick={renameSelectedAsset}>Save name</Button></DialogFooter></DialogContent></Dialog>

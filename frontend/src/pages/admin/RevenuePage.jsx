@@ -33,6 +33,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import api from '@/services/api';
 
@@ -113,171 +114,7 @@ const TIER_DISTRIBUTION = [
 /**
  * Mock Transactions dataset conforming to backend/src/models/Transaction.js
  */
-const INITIAL_TRANSACTIONS = [
-  {
-    _id: 'txn_10984',
-    invoiceNumber: 'INV-2025-0842',
-    customerName: 'Aarav Mehta',
-    customerEmail: 'aarav@northstar.design',
-    customerCountry: 'India',
-    onModel: 'Subscription',
-    itemDescription: 'Business Growth (Annual)',
-    amount: 14990,
-    currency: 'INR',
-    gateway: 'razorpay',
-    gatewayTransactionId: 'pay_Pq792KlxZ29',
-    status: 'succeeded',
-    date: '2025-10-06T18:42:00.000Z',
-    billingCycle: 'yearly',
-  },
-  {
-    _id: 'txn_10983',
-    invoiceNumber: 'INV-2025-0841',
-    customerName: 'Sarah Jenkins',
-    customerEmail: 'sarah@prismcreative.co.uk',
-    customerCountry: 'United Kingdom',
-    onModel: 'Subscription',
-    itemDescription: 'Premium Pro (Monthly)',
-    amount: 9,
-    currency: 'USD',
-    gateway: 'stripe',
-    gatewayTransactionId: 'ch_3M4v81kLz8P9q0',
-    status: 'succeeded',
-    date: '2025-10-06T17:15:00.000Z',
-    billingCycle: 'monthly',
-  },
-  {
-    _id: 'txn_10982',
-    invoiceNumber: 'INV-2025-0840',
-    customerName: 'Rohan Kapoor',
-    customerEmail: 'rohan@kapoorstudio.in',
-    customerCountry: 'India',
-    onModel: 'Subscription',
-    itemDescription: 'Enterprise Scale (Monthly)',
-    amount: 4999,
-    currency: 'INR',
-    gateway: 'razorpay',
-    gatewayTransactionId: 'pay_N8z108dK21mQ',
-    status: 'succeeded',
-    date: '2025-10-06T15:30:00.000Z',
-    billingCycle: 'monthly',
-  },
-  {
-    _id: 'txn_10981',
-    invoiceNumber: 'INV-2025-0839',
-    customerName: 'Maya Chen',
-    customerEmail: 'maya@mayachen.co',
-    customerCountry: 'United States',
-    onModel: 'Order',
-    itemDescription: 'Storefront: Editorial Preset Pack',
-    amount: 24,
-    currency: 'USD',
-    gateway: 'stripe',
-    gatewayTransactionId: 'ch_3M4t82pMn1Zx7',
-    status: 'succeeded',
-    date: '2025-10-06T14:10:00.000Z',
-    billingCycle: 'one-time',
-  },
-  {
-    _id: 'txn_10980',
-    invoiceNumber: 'INV-2025-0838',
-    customerName: 'Vikram Sengupta',
-    customerEmail: 'vikram@senguptamedia.in',
-    customerCountry: 'India',
-    onModel: 'Subscription',
-    itemDescription: 'Premium Pro (Monthly)',
-    amount: 499,
-    currency: 'INR',
-    gateway: 'razorpay',
-    gatewayTransactionId: 'pay_Rx8204pLa19K',
-    status: 'failed',
-    failureReason: 'Card auto-debit expired / e-mandate limit exceeded',
-    date: '2025-10-06T12:05:00.000Z',
-    billingCycle: 'monthly',
-  },
-  {
-    _id: 'txn_10979',
-    invoiceNumber: 'INV-2025-0837',
-    customerName: 'Elena Petrov',
-    customerEmail: 'elena@petrova.art',
-    customerCountry: 'Germany',
-    onModel: 'Subscription',
-    itemDescription: 'Business Growth (Annual)',
-    amount: 290,
-    currency: 'USD',
-    gateway: 'stripe',
-    gatewayTransactionId: 'ch_3M4q19rOp7Lk3',
-    status: 'succeeded',
-    date: '2025-10-05T20:22:00.000Z',
-    billingCycle: 'yearly',
-  },
-  {
-    _id: 'txn_10978',
-    invoiceNumber: 'INV-2025-0836',
-    customerName: 'Kunal Sharma',
-    customerEmail: 'kunal@growthhackers.in',
-    customerCountry: 'India',
-    onModel: 'Subscription',
-    itemDescription: 'Premium Pro (Annual)',
-    amount: 4990,
-    currency: 'INR',
-    gateway: 'razorpay',
-    gatewayTransactionId: 'pay_Kq9201mZx38',
-    status: 'refunded',
-    failureReason: 'Customer requested refund within 48h money-back guarantee',
-    date: '2025-10-05T16:40:00.000Z',
-    billingCycle: 'yearly',
-  },
-  {
-    _id: 'txn_10977',
-    invoiceNumber: 'INV-2025-0835',
-    customerName: 'Marcus Lee',
-    customerEmail: 'marcus@leeandco.us',
-    customerCountry: 'United States',
-    onModel: 'Subscription',
-    itemDescription: 'Business Growth (Monthly)',
-    amount: 29,
-    currency: 'USD',
-    gateway: 'stripe',
-    gatewayTransactionId: 'ch_3M4p02wEr9Tv5',
-    status: 'failed',
-    failureReason: 'Insufficient funds on credit card',
-    date: '2025-10-05T11:15:00.000Z',
-    billingCycle: 'monthly',
-  },
-  {
-    _id: 'txn_10976',
-    invoiceNumber: 'INV-2025-0834',
-    customerName: 'Priya Shah',
-    customerEmail: 'priya@shahstudio.com',
-    customerCountry: 'India',
-    onModel: 'Order',
-    itemDescription: 'Storefront: Notion Creator Template',
-    amount: 799,
-    currency: 'INR',
-    gateway: 'razorpay',
-    gatewayTransactionId: 'pay_Pp6301nBw27',
-    status: 'succeeded',
-    date: '2025-10-04T19:50:00.000Z',
-    billingCycle: 'one-time',
-  },
-  {
-    _id: 'txn_10975',
-    invoiceNumber: 'INV-2025-0833',
-    customerName: 'Lucas Dubois',
-    customerEmail: 'lucas@dubois.fr',
-    customerCountry: 'France',
-    onModel: 'Subscription',
-    itemDescription: 'Premium Pro (Monthly)',
-    amount: 9,
-    currency: 'USD',
-    gateway: 'stripe',
-    gatewayTransactionId: 'ch_3M4o99qYz2Ab4',
-    status: 'initiated',
-    date: '2025-10-04T14:30:00.000Z',
-    billingCycle: 'monthly',
-  },
-];
+const INITIAL_TRANSACTIONS = [];
 
 /**
  * Currency Formatter
@@ -329,7 +166,7 @@ export default function RevenuePage() {
   const [typeFilter, setTypeFilter] = useState('all');
 
   // UI state controllers
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
@@ -340,6 +177,7 @@ export default function RevenuePage() {
 
   useEffect(() => {
     let isCurrent = true;
+    setIsLoading(true);
     api.admin.getPlatformSummary()
       .then((summary) => {
         if (!isCurrent) return;
@@ -347,7 +185,8 @@ export default function RevenuePage() {
       })
       .catch((err) => {
         console.warn('Using baseline revenue figures:', err);
-      });
+      })
+      .finally(() => { if (isCurrent) setIsLoading(false); });
     return () => { isCurrent = false; };
   }, []);
 
@@ -974,8 +813,8 @@ export default function RevenuePage() {
               </div>
             </CardHeader>
 
-            {/* No-data State */}
-            {filteredTransactions.length === 0 ? (
+            {/* No-data State or Table */}
+            {!isLoading && filteredTransactions.length === 0 ? (
               <div className="p-8 sm:p-12 text-center">
                 <div className="mx-auto flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-muted">
                   <SlidersHorizontal className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
@@ -1020,8 +859,21 @@ export default function RevenuePage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y text-xs">
-                      {filteredTransactions.map((txn) => (
-                        <tr key={txn._id} className="transition-colors hover:bg-muted/40">
+                      {isLoading ? (
+                        Array.from({ length: 6 }).map((_, i) => (
+                          <tr key={i}>
+                            <td className="px-4 py-3.5"><Skeleton className="h-4 w-24" /></td>
+                            <td className="px-3 py-3.5"><Skeleton className="h-4 w-32" /></td>
+                            <td className="px-3 py-3.5"><Skeleton className="h-4 w-28" /></td>
+                            <td className="px-3 py-3.5"><Skeleton className="h-4 w-16" /></td>
+                            <td className="px-3 py-3.5"><Skeleton className="h-4 w-16" /></td>
+                            <td className="px-3 py-3.5"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                            <td className="px-4 py-3.5 text-right"><Skeleton className="h-7 w-16 ml-auto rounded" /></td>
+                          </tr>
+                        ))
+                      ) : (
+                        filteredTransactions.map((txn) => (
+                          <tr key={txn._id} className="transition-colors hover:bg-muted/40">
                           {/* Invoice & ID */}
                           <td className="px-4 py-3.5">
                             <div className="flex flex-col">
@@ -1145,7 +997,7 @@ export default function RevenuePage() {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                      )))}
                     </tbody>
                   </table>
                 </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   BriefcaseBusiness,
@@ -38,6 +38,8 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { FormField } from '@/components/form/FormField';
 import { cn } from '@/lib/utils';
+import api from '@/services/api';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * Backend Model & Controller Enums
@@ -161,176 +163,6 @@ const ENTITLEMENT_FIELDS = [
   },
 ];
 
-/**
- * Initial Mock Plans matching backend schema
- */
-const INITIAL_PLANS = [
-  {
-    _id: 'plan_free_global_01',
-    id: 'plan_free_global_01',
-    name: 'Free',
-    code: 'free',
-    tier: 'free',
-    region: 'global',
-    trialDays: 0,
-    isActive: true,
-    billingOptions: [
-      { cycle: 'monthly', price: 0, currency: 'INR' },
-      { cycle: 'yearly', price: 0, currency: 'INR' },
-      { cycle: 'monthly', price: 0, currency: 'USD' },
-      { cycle: 'yearly', price: 0, currency: 'USD' },
-    ],
-    features: {
-      customDomain: false,
-      removeBranding: false,
-      maxLinks: 10,
-      ecommerceStore: false,
-      customCss: false,
-      prioritySupport: false,
-      verifiedBadge: false,
-      leadCapture: false,
-      analyticsRetentionDays: 7,
-      teamSeats: 1,
-      advancedSeo: false,
-      customQr: true,
-    },
-    subscribersCount: 31420,
-    createdAt: '2024-01-15T09:00:00.000Z',
-    updatedAt: '2025-05-20T11:45:00.000Z',
-  },
-  {
-    _id: 'plan_premium_standard_02',
-    id: 'plan_premium_standard_02',
-    name: 'Premium Pro',
-    code: 'premium_pro',
-    tier: 'premium',
-    region: 'global',
-    trialDays: 14,
-    isActive: true,
-    billingOptions: [
-      { cycle: 'monthly', price: 499, currency: 'INR' },
-      { cycle: 'yearly', price: 4990, currency: 'INR' },
-      { cycle: 'monthly', price: 9, currency: 'USD' },
-      { cycle: 'yearly', price: 90, currency: 'USD' },
-    ],
-    features: {
-      customDomain: true,
-      removeBranding: true,
-      maxLinks: 50,
-      ecommerceStore: true,
-      customCss: true,
-      prioritySupport: false,
-      verifiedBadge: false,
-      leadCapture: true,
-      analyticsRetentionDays: 90,
-      teamSeats: 2,
-      advancedSeo: true,
-      customQr: true,
-    },
-    subscribersCount: 7850,
-    createdAt: '2024-01-18T14:30:00.000Z',
-    updatedAt: '2025-06-01T10:15:00.000Z',
-  },
-  {
-    _id: 'plan_business_growth_03',
-    id: 'plan_business_growth_03',
-    name: 'Business Growth',
-    code: 'business_growth',
-    tier: 'business',
-    region: 'global',
-    trialDays: 14,
-    isActive: true,
-    billingOptions: [
-      { cycle: 'monthly', price: 1499, currency: 'INR' },
-      { cycle: 'yearly', price: 14990, currency: 'INR' },
-      { cycle: 'monthly', price: 29, currency: 'USD' },
-      { cycle: 'yearly', price: 290, currency: 'USD' },
-    ],
-    features: {
-      customDomain: true,
-      removeBranding: true,
-      maxLinks: 250,
-      ecommerceStore: true,
-      customCss: true,
-      prioritySupport: true,
-      verifiedBadge: true,
-      leadCapture: true,
-      analyticsRetentionDays: 365,
-      teamSeats: 5,
-      advancedSeo: true,
-      customQr: true,
-    },
-    subscribersCount: 1640,
-    createdAt: '2024-02-01T12:00:00.000Z',
-    updatedAt: '2025-06-03T16:20:00.000Z',
-  },
-  {
-    _id: 'plan_enterprise_scale_04',
-    id: 'plan_enterprise_scale_04',
-    name: 'Enterprise Scale',
-    code: 'enterprise_scale',
-    tier: 'enterprise',
-    region: 'global',
-    trialDays: 30,
-    isActive: true,
-    billingOptions: [
-      { cycle: 'monthly', price: 4999, currency: 'INR' },
-      { cycle: 'yearly', price: 49990, currency: 'INR' },
-      { cycle: 'monthly', price: 99, currency: 'USD' },
-      { cycle: 'yearly', price: 990, currency: 'USD' },
-    ],
-    features: {
-      customDomain: true,
-      removeBranding: true,
-      maxLinks: 9999,
-      ecommerceStore: true,
-      customCss: true,
-      prioritySupport: true,
-      verifiedBadge: true,
-      leadCapture: true,
-      analyticsRetentionDays: 730,
-      teamSeats: 25,
-      advancedSeo: true,
-      customQr: true,
-    },
-    subscribersCount: 215,
-    createdAt: '2024-02-15T16:00:00.000Z',
-    updatedAt: '2025-05-28T09:10:00.000Z',
-  },
-  {
-    _id: 'plan_legacy_creator_05',
-    id: 'plan_legacy_creator_05',
-    name: 'Starter (Legacy 2024)',
-    code: 'starter_legacy_2024',
-    tier: 'premium',
-    region: 'IN',
-    trialDays: 7,
-    isActive: false, // Archived plan
-    billingOptions: [
-      { cycle: 'monthly', price: 249, currency: 'INR' },
-      { cycle: 'yearly', price: 2490, currency: 'INR' },
-      { cycle: 'monthly', price: 4, currency: 'USD' },
-      { cycle: 'yearly', price: 40, currency: 'USD' },
-    ],
-    features: {
-      customDomain: false,
-      removeBranding: true,
-      maxLinks: 20,
-      ecommerceStore: false,
-      customCss: false,
-      prioritySupport: false,
-      verifiedBadge: false,
-      leadCapture: false,
-      analyticsRetentionDays: 30,
-      teamSeats: 1,
-      advancedSeo: false,
-      customQr: true,
-    },
-    subscribersCount: 540,
-    createdAt: '2024-01-05T08:00:00.000Z',
-    updatedAt: '2024-11-15T14:00:00.000Z',
-  },
-];
 
 /**
  * Format helpers for currency and prices
@@ -391,7 +223,27 @@ const DEFAULT_FORM_DATA = {
 };
 
 export default function PlansPage() {
-  const [plans, setPlans] = useState(INITIAL_PLANS);
+  const [plans, setPlans] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setIsLoading(true);
+    api.admin.getPlans()
+      .then((data) => {
+        if (!isCurrent) return;
+        const list = Array.isArray(data) ? data : (data?.plans || []);
+        setPlans(list);
+      })
+      .catch((err) => {
+        console.warn('Failed to load plans:', err);
+        if (isCurrent) setPlans([]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, []);
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
   const [displayCurrency, setDisplayCurrency] = useState('INR'); // 'INR' | 'USD'
   const [displayCycle, setDisplayCycle] = useState('monthly'); // 'monthly' | 'yearly'
@@ -944,7 +796,25 @@ export default function PlansPage() {
       </Card>
 
       {/* Main Content: Cards View or Table View */}
-      {filteredPlans.length === 0 ? (
+      {isLoading ? (
+        <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="p-5 space-y-4">
+              <div className="flex justify-between items-center">
+                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-5 w-14 rounded" />
+              </div>
+              <Skeleton className="h-8 w-28" />
+              <div className="space-y-2 pt-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-5/6" />
+              </div>
+              <Skeleton className="h-9 w-full rounded-md mt-4" />
+            </Card>
+          ))}
+        </div>
+      ) : filteredPlans.length === 0 ? (
         <Card className="p-8 sm:p-12 text-center shadow-xs">
           <div className="mx-auto flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-muted">
             <SlidersHorizontal className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />

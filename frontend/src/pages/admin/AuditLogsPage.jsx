@@ -5,19 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
-
-const MOCK_LOGS = [
-  { id: 'log_9018', timestamp: '07 Oct 2026, 10:42 AM', isoDate: '2026-10-07', actor: 'Priya Shah', actorType: 'AdminUser', action: 'Published theme', resource: 'theme/sunday-paper', ip: '103.21.244.18', before: { status: 'pending', tier: 'premium' }, after: { status: 'published', tier: 'premium' } },
-  { id: 'log_9017', timestamp: '07 Oct 2026, 09:58 AM', isoDate: '2026-10-07', actor: 'Marcus Lee', actorType: 'AdminUser', action: 'Updated feature flag', resource: 'feature/beta-designer-tools', ip: '172.16.24.91', before: { enabled: false, scope: 'Premium designers' }, after: { enabled: true, scope: 'Premium designers' } },
-  { id: 'log_9016', timestamp: '06 Oct 2026, 05:21 PM', isoDate: '2026-10-06', actor: 'System', actorType: 'System', action: 'Subscription renewed', resource: 'subscription/sub_48291', ip: '10.0.0.12', before: { status: 'active', renewalDate: '2026-10-06' }, after: { status: 'active', renewalDate: '2027-10-06' } },
-  { id: 'log_9015', timestamp: '06 Oct 2026, 03:14 PM', isoDate: '2026-10-06', actor: 'Aarav Mehta', actorType: 'User', action: 'Updated profile', resource: 'profile/aarav-mehta', ip: '49.36.118.72', before: { displayName: 'Aarav Mehta', bio: 'Designing products.' }, after: { displayName: 'Aarav Mehta', bio: 'Designing thoughtful products.' } },
-  { id: 'log_9014', timestamp: '05 Oct 2026, 01:06 PM', isoDate: '2026-10-05', actor: 'Elena Petrov', actorType: 'AdminUser', action: 'Rejected theme', resource: 'theme/field-notes', ip: '185.44.21.6', before: { status: 'pending', reviewNotes: null }, after: { status: 'rejected', reviewNotes: 'Improve body text contrast.' } },
-  { id: 'log_9013', timestamp: '04 Oct 2026, 11:37 AM', isoDate: '2026-10-04', actor: 'System', actorType: 'System', action: 'Exported analytics', resource: 'analytics/export_182', ip: '10.0.0.12', before: { status: 'queued' }, after: { status: 'completed', rows: 12480 } },
-  { id: 'log_9012', timestamp: '03 Oct 2026, 04:42 PM', isoDate: '2026-10-03', actor: 'Maya Chen', actorType: 'User', action: 'Created product', resource: 'product/notebook-set', ip: '104.28.55.8', before: null, after: { name: 'Notebook Set', price: 799, currency: 'INR' } },
-  { id: 'log_9011', timestamp: '02 Oct 2026, 08:18 AM', isoDate: '2026-10-02', actor: 'Priya Shah', actorType: 'AdminUser', action: 'Changed plan', resource: 'plan/premium-pro', ip: '103.21.244.18', before: { price: 499, currency: 'INR' }, after: { price: 599, currency: 'INR' } },
-  { id: 'log_9010', timestamp: '01 Oct 2026, 06:11 PM', isoDate: '2026-10-01', actor: 'System', actorType: 'System', action: 'Signed in', resource: 'admin-session/adm_004', ip: '10.0.0.12', before: null, after: { status: 'authenticated', method: 'google' } },
-];
 
 const PAGE_SIZE = 6;
 const FILTER_OPTIONS = {
@@ -49,12 +38,13 @@ function dateMatches(log, filter) {
 
 /** /admin/audit-logs — read-only AuditLog stream (polymorphic actor: User or AdminUser). */
 export default function AuditLogsPage() {
-  const [logs, setLogs] = useState(MOCK_LOGS);
+  const [logs, setLogs] = useState([]);
   const [filters, setFilters] = useState({ actor: 'All actors', action: 'All actions', resource: 'All resources', date: 'All dates' });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selectedLog, setSelectedLog] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isCurrent = true;
@@ -62,7 +52,7 @@ export default function AuditLogsPage() {
       .then((data) => {
         if (!isCurrent) return;
         const list = data?.logs || (Array.isArray(data) ? data : null);
-        if (Array.isArray(list) && list.length > 0) {
+        if (Array.isArray(list)) {
           const mapped = list.map((l) => ({
             id: l._id,
             timestamp: new Date(l.createdAt || Date.now()).toLocaleString('en-IN'),
@@ -76,10 +66,16 @@ export default function AuditLogsPage() {
             after: l.after || null,
           }));
           setLogs(mapped);
+        } else {
+          setLogs([]);
         }
       })
       .catch((err) => {
-        console.warn('Using fallback audit logs:', err);
+        console.warn('Error fetching audit logs:', err);
+        if (isCurrent) setLogs([]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
       });
     return () => { isCurrent = false; };
   }, []);
@@ -122,8 +118,89 @@ export default function AuditLogsPage() {
   }
 
   return <div className="min-w-0 space-y-6 overflow-hidden">
-    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm font-medium text-primary">Super Admin / Compliance</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">Audit logs</h1><p className="mt-1 text-sm text-muted-foreground">Immutable record of admin, user, and system actions.</p></div><div className="text-sm text-muted-foreground"><strong className="text-foreground">{filteredLogs.length}</strong> matching events</div></div>
-    <Card><CardHeader className="border-b pb-4"><CardTitle className="text-base">Activity stream</CardTitle><div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_repeat(4,minmax(0,1fr))]"><div className="relative min-w-0"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search actor, resource, or IP" className="pl-9" aria-label="Search audit logs" /></div>{Object.entries(FILTER_OPTIONS).map(([key, options]) => <select key={key} value={filters[key]} onChange={(event) => updateFilter(key, event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm" aria-label={`${key} filter`}>{options.map((option) => <option key={option}>{option}</option>)}</select>)}</div></CardHeader><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-225 text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-6 py-3 font-medium">Timestamp</th><th className="px-4 py-3 font-medium">Actor</th><th className="px-4 py-3 font-medium">Action</th><th className="px-4 py-3 font-medium">Resource</th><th className="px-4 py-3 font-medium">IP address</th><th className="px-6 py-3 text-right font-medium">Details</th></tr></thead><tbody className="divide-y">{visibleLogs.map((log) => <tr key={log.id} className="hover:bg-slate-50/80"><td className="whitespace-nowrap px-6 py-4 text-muted-foreground">{log.timestamp}</td><td className="px-4 py-4"><span className="block font-medium">{log.actor}</span><Badge variant="outline" className="mt-1 text-[10px]">{log.actorType}</Badge></td><td className="px-4 py-4"><Badge variant="secondary">{log.action}</Badge></td><td className="px-4 py-4 font-mono text-xs text-muted-foreground">{log.resource}</td><td className="px-4 py-4 font-mono text-xs text-muted-foreground">{log.ip}</td><td className="px-6 py-4 text-right"><Button variant="ghost" size="sm" onClick={() => { setSelectedLog(log); setCopied(false); }}><Eye /><span className="sr-only">View changes for {log.id}</span></Button></td></tr>)}</tbody></table></div>{!visibleLogs.length && <div className="px-6 py-12 text-center text-sm text-muted-foreground">No audit events match these filters.</div>}<div className="flex flex-col gap-3 border-t px-6 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"><span>Showing {visibleLogs.length ? (page - 1) * PAGE_SIZE + 1 : 0}-{Math.min(page * PAGE_SIZE, filteredLogs.length)} of {filteredLogs.length} events</span><div className="flex items-center gap-2"><Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => current - 1)}>Previous</Button><span>Page {page} of {pageCount}</span><Button variant="outline" size="sm" disabled={page === pageCount} onClick={() => setPage((current) => current + 1)}>Next</Button></div></div></CardContent></Card>
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <p className="text-sm font-medium text-primary">Super Admin / Compliance</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Audit logs</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Immutable record of admin, user, and system actions.</p>
+      </div>
+      <div className="text-sm text-muted-foreground">
+        {isLoading ? (
+          <Skeleton className="h-5 w-32" />
+        ) : (
+          <><strong className="text-foreground">{filteredLogs.length}</strong> matching events</>
+        )}
+      </div>
+    </div>
+    <Card>
+      <CardHeader className="border-b pb-4">
+        <CardTitle className="text-base">Activity stream</CardTitle>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_repeat(4,minmax(0,1fr))]">
+          <div className="relative min-w-0">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search actor, resource, or IP" className="pl-9" aria-label="Search audit logs" />
+          </div>
+          {Object.entries(FILTER_OPTIONS).map(([key, options]) => (
+            <select key={key} value={filters[key]} onChange={(event) => updateFilter(key, event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm" aria-label={`${key} filter`}>
+              {options.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-225 text-sm">
+            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-6 py-3 font-medium">Timestamp</th>
+                <th className="px-4 py-3 font-medium">Actor</th>
+                <th className="px-4 py-3 font-medium">Action</th>
+                <th className="px-4 py-3 font-medium">Resource</th>
+                <th className="px-4 py-3 font-medium">IP address</th>
+                <th className="px-6 py-3 text-right font-medium">Details</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} className="hover:bg-slate-50/80">
+                    <td className="px-6 py-4"><Skeleton className="h-4 w-32" /></td>
+                    <td className="px-4 py-4">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="mt-1 h-3 w-14 rounded-full" />
+                    </td>
+                    <td className="px-4 py-4"><Skeleton className="h-5 w-24 rounded-md" /></td>
+                    <td className="px-4 py-4"><Skeleton className="h-4 w-28 font-mono" /></td>
+                    <td className="px-4 py-4"><Skeleton className="h-4 w-20 font-mono" /></td>
+                    <td className="px-6 py-4 text-right"><Skeleton className="h-8 w-8 rounded-md ml-auto" /></td>
+                  </tr>
+                ))
+              ) : (
+                visibleLogs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50/80">
+                    <td className="whitespace-nowrap px-6 py-4 text-muted-foreground">{log.timestamp}</td>
+                    <td className="px-4 py-4"><span className="block font-medium">{log.actor}</span><Badge variant="outline" className="mt-1 text-[10px]">{log.actorType}</Badge></td>
+                    <td className="px-4 py-4"><Badge variant="secondary">{log.action}</Badge></td>
+                    <td className="px-4 py-4 font-mono text-xs text-muted-foreground">{log.resource}</td>
+                    <td className="px-4 py-4 font-mono text-xs text-muted-foreground">{log.ip}</td>
+                    <td className="px-6 py-4 text-right"><Button variant="ghost" size="sm" onClick={() => { setSelectedLog(log); setCopied(false); }}><Eye /><span className="sr-only">View changes for {log.id}</span></Button></td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {!isLoading && !visibleLogs.length && <div className="px-6 py-12 text-center text-sm text-muted-foreground">No audit events match these filters.</div>}
+        <div className="flex flex-col gap-3 border-t px-6 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <span>{isLoading ? <Skeleton className="h-4 w-36" /> : `Showing ${visibleLogs.length ? (page - 1) * PAGE_SIZE + 1 : 0}-${Math.min(page * PAGE_SIZE, filteredLogs.length)} of ${filteredLogs.length} events`}</span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={page === 1 || isLoading} onClick={() => setPage((current) => current - 1)}>Previous</Button>
+            <span>Page {page} of {pageCount}</span>
+            <Button variant="outline" size="sm" disabled={page === pageCount || isLoading} onClick={() => setPage((current) => current + 1)}>Next</Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
     <Dialog open={Boolean(selectedLog)} onOpenChange={(open) => !open && setSelectedLog(null)}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Audit event details</DialogTitle><DialogDescription>{selectedLog?.timestamp} · {selectedLog?.actor} · {selectedLog?.resource}</DialogDescription></DialogHeader><div className="grid gap-4 sm:grid-cols-2"><JsonPanel title="Before" value={selectedLog?.before} /><JsonPanel title="After" value={selectedLog?.after} /></div><DialogFooter><Button variant="outline" onClick={() => selectedLog && copyJson(selectedLog)}>{copied ? <Check /> : <Clipboard />}{copied ? 'Copied' : 'Copy JSON'}</Button><Button onClick={() => setSelectedLog(null)}>Close</Button></DialogFooter></DialogContent></Dialog>
   </div>;
 }

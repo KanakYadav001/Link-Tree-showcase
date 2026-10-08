@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
 
 const PLATFORM_OPTIONS = [
@@ -13,12 +14,6 @@ const PLATFORM_OPTIONS = [
   ['linkedin', 'LinkedIn'], ['x', 'X'], ['pinterest', 'Pinterest'],
   ['telegram', 'Telegram', Send], ['whatsapp', 'WhatsApp', MessageCircle], ['email', 'Email', Mail],
   ['spotify', 'Spotify', Music2], ['github', 'GitHub'],
-];
-
-const MOCK_SOCIALS = [
-  { _id: 'social-1', platform: 'instagram', handleOrUrl: 'https://instagram.com/kanak', order: 0, isVisible: true, isHighlighted: true },
-  { _id: 'social-2', platform: 'linkedin', handleOrUrl: 'https://linkedin.com/in/kanak', order: 1, isVisible: true, isHighlighted: false },
-  { _id: 'social-3', platform: 'github', handleOrUrl: 'https://github.com/kanak', order: 2, isVisible: true, isHighlighted: false },
 ];
 
 function emptySocial() {
@@ -69,11 +64,10 @@ export default function SocialLinksPage() {
           setSavedSocials(Array.isArray(data) ? data : []);
         }
       } catch {
-        // Fallback to mock data if offline or not logged in
         if (!isCurrent) return;
-        setSocials(MOCK_SOCIALS);
-        setSavedSocials(MOCK_SOCIALS);
-        setIsUsingMock(true);
+        setSocials([]);
+        setSavedSocials([]);
+        setIsUsingMock(false);
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -228,7 +222,25 @@ export default function SocialLinksPage() {
           <CardDescription>Choose which social profiles appear on your public page.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {isLoading && <p className="py-10 text-center text-sm text-muted-foreground">Loading social links...</p>}
+          {isLoading && (
+            <div className="flex flex-col gap-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center justify-between gap-3 rounded-lg border p-4">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-9 w-9 rounded-full" />
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-3 w-40" />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-8 w-16" />
+                    <Skeleton className="h-8 w-8 rounded-md" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           {!isLoading && !socials.length && (
             <div className="rounded-lg border border-dashed py-12 text-center">
               <p className="font-medium">No social links yet</p>

@@ -1,20 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Activity, BriefcaseBusiness, Check, Clock3, ExternalLink, FolderKanban, Mail, MoreHorizontal, Palette, Search, Settings2, ShieldCheck, UserRoundCheck, UserRoundX, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import api from '@/services/api';
 
 const CATEGORIES = ['Editorial', 'Minimal', 'Bold', 'Business', 'Lifestyle'];
 const PERMISSIONS = ['Submit themes', 'Manage assets', 'View sales reports', 'Invite collaborators'];
-const MOCK_DESIGNERS = [
-  { id: 'dsg_2084', name: 'Priya Shah', email: 'priya@shahstudio.com', initials: 'PS', specialization: 'Editorial', country: 'India', status: 'Active', applicationStatus: 'Approved', themeCount: 18, approvalRate: 94, joined: '08 Aug 2024', lastActive: 'Today, 9:14 AM', categories: ['Editorial', 'Lifestyle'], permissions: ['Submit themes', 'Manage assets', 'View sales reports'], portfolio: [{ name: 'Sunday Paper', status: 'Published', views: '18.4K' }, { name: 'Marigold Notes', status: 'Published', views: '9.7K' }, { name: 'Still Life', status: 'In review', views: '-' }], activity: ['Submitted Still Life for moderation', 'Updated Sunday Paper thumbnail', 'Received a 4.9 designer rating'] },
-  { id: 'dsg_2071', name: 'Luca Moretti', email: 'luca@moretti.design', initials: 'LM', specialization: 'Minimal', country: 'Italy', status: 'Active', applicationStatus: 'Approved', themeCount: 11, approvalRate: 88, joined: '19 Sep 2024', lastActive: 'Yesterday, 6:40 PM', categories: ['Minimal', 'Business'], permissions: ['Submit themes', 'Manage assets'], portfolio: [{ name: 'Quiet Grid', status: 'Published', views: '14.2K' }, { name: 'Linework', status: 'Published', views: '6.1K' }], activity: ['Published Quiet Grid v2', 'Added two asset previews', 'Responded to moderation feedback'] },
-  { id: 'dsg_2059', name: 'Zoe Okafor', email: 'hello@zoeokafor.co', initials: 'ZO', specialization: 'Bold', country: 'Nigeria', status: 'Pending review', applicationStatus: 'Pending', themeCount: 0, approvalRate: 0, joined: '02 Jun 2025', lastActive: '02 Jun 2025, 3:22 PM', categories: ['Bold'], permissions: ['Submit themes'], portfolio: [{ name: 'Application portfolio', status: 'Pending', views: '-' }], activity: ['Submitted designer application', 'Uploaded 6 portfolio samples', 'Confirmed creator agreement'] },
-  { id: 'dsg_2046', name: 'Marcus Lee', email: 'marcus@leeandco.us', initials: 'ML', specialization: 'Business', country: 'United States', status: 'Suspended', applicationStatus: 'Approved', themeCount: 7, approvalRate: 71, joined: '14 May 2024', lastActive: '26 May 2025, 11:03 AM', categories: ['Business', 'Minimal'], permissions: ['Submit themes', 'View sales reports'], portfolio: [{ name: 'Founder Mode', status: 'Published', views: '12.8K' }, { name: 'Ledger', status: 'Unpublished', views: '4.4K' }], activity: ['Account suspended by AdminUser', 'Theme Ledger unpublished', 'Missed two moderation revisions'] },
-  { id: 'dsg_2032', name: 'Elena Petrov', email: 'elena@petrova.art', initials: 'EP', specialization: 'Lifestyle', country: 'Germany', status: 'Active', applicationStatus: 'Approved', themeCount: 24, approvalRate: 97, joined: '21 Mar 2024', lastActive: '31 May 2025, 8:51 AM', categories: ['Lifestyle', 'Editorial'], permissions: ['Submit themes', 'Manage assets', 'View sales reports', 'Invite collaborators'], portfolio: [{ name: 'Sunroom', status: 'Published', views: '32.6K' }, { name: 'Field Notes', status: 'Published', views: '21.8K' }, { name: 'Weekend Club', status: 'Published', views: '15.3K' }], activity: ['Published Weekend Club', 'Invited a collaborator', 'Reached 100 approved themes milestone'] },
-];
 const FILTERS = [{ key: 'specialization', label: 'All specializations', options: CATEGORIES }, { key: 'status', label: 'All statuses', options: ['Active', 'Pending review', 'Suspended'] }];
 
 function StatusBadge({ status }) {
@@ -26,7 +21,7 @@ function DesignerAvatar({ designer, large = false }) {
 }
 
 export default function DesignersPage() {
-  const [designers, setDesigners] = useState(MOCK_DESIGNERS);
+  const [designers, setDesigners] = useState([]);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ specialization: '', status: '' });
   const [selectedId, setSelectedId] = useState(null);
@@ -34,8 +29,50 @@ export default function DesignersPage() {
   const [categoryDraft, setCategoryDraft] = useState('');
   const [permissionDraft, setPermissionDraft] = useState([]);
   const [notice, setNotice] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isCurrent = true;
+    api.admin.getUsers()
+      .then((data) => {
+        if (!isCurrent) return;
+        const list = data?.users || (Array.isArray(data) ? data : []);
+        const mapped = list.map((u) => ({
+          id: u._id,
+          name: u.fullName || 'Anonymous Designer',
+          email: u.email || '',
+          initials: (u.fullName || 'Designer').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase(),
+          specialization: u.accountType === 'business' ? 'Business' : 'Editorial',
+          country: u.country || 'India',
+          status: u.status === 'suspended' ? 'Suspended' : 'Active',
+          applicationStatus: 'Approved',
+          themeCount: u.linkCount || 0,
+          approvalRate: 100,
+          joined: new Date(u.createdAt || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+          lastActive: 'Recently active',
+          categories: ['Editorial'],
+          permissions: ['Submit themes', 'Manage assets'],
+          portfolio: [],
+          activity: ['Joined platform'],
+        }));
+        setDesigners(mapped);
+      })
+      .catch((err) => {
+        console.warn('Error fetching designers:', err);
+        if (isCurrent) setDesigners([]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, []);
+
   const selectedDesigner = designers.find((designer) => designer.id === selectedId) || null;
-  const filteredDesigners = useMemo(() => { const query = search.trim().toLowerCase(); return designers.filter((designer) => (!query || [designer.name, designer.email, designer.id, designer.specialization].some((value) => value.toLowerCase().includes(query))) && FILTERS.every(({ key }) => !filters[key] || designer[key] === filters[key])); }, [designers, filters, search]);
+  const filteredDesigners = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return designers.filter((designer) => (!query || [designer.name, designer.email, designer.id, designer.specialization].some((value) => value.toLowerCase().includes(query))) && FILTERS.every(({ key }) => !filters[key] || designer[key] === filters[key]));
+  }, [designers, filters, search]);
+
   function requestAction(designer, type) { if (type === 'category') setCategoryDraft(designer.categories[0] || CATEGORIES[0]); if (type === 'permissions') setPermissionDraft(designer.permissions); setPendingAction({ designerId: designer.id, type }); }
   function updateDesigner(designerId, changes) { setDesigners((current) => current.map((designer) => designer.id === designerId ? { ...designer, ...changes } : designer)); }
   function confirmAction() {
@@ -51,23 +88,142 @@ export default function DesignersPage() {
   }
   const pendingDesigner = pendingAction ? designers.find((designer) => designer.id === pendingAction.designerId) : null;
   const actionCopy = pendingAction ? { approve: ['Approve application?', 'This grants the designer access to publish themes in the marketplace.'], reject: ['Reject application?', 'The designer will remain unable to publish themes until a new application is reviewed.'], suspend: ['Suspend designer?', 'This unpublishes access and prevents new theme submissions.'], reactivate: ['Reactivate designer?', 'This restores the designer access under the current permissions.'], category: ['Assign primary category', 'Choose the category used for this designer marketplace profile.'], permissions: ['Update permissions?', 'These permissions control what this designer can do in the marketplace workspace.'] }[pendingAction.type] : null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div><p className="text-sm font-medium text-primary">Super Admin / Marketplace</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">Graphic designers</h1><p className="mt-1 text-sm text-muted-foreground">Review contributors and manage the theme marketplace pipeline.</p></div>
-        <div className="flex gap-4 text-sm text-muted-foreground"><span><strong className="text-foreground">{designers.length}</strong> designers</span><span><strong className="text-foreground">{designers.filter((designer) => designer.status === 'Pending review').length}</strong> awaiting review</span></div>
+        <div className="flex gap-4 text-sm text-muted-foreground">
+          {isLoading ? (
+            <Skeleton className="h-5 w-40" />
+          ) : (
+            <>
+              <span><strong className="text-foreground">{designers.length}</strong> designers</span>
+              <span><strong className="text-foreground">{designers.filter((designer) => designer.status === 'Pending review').length}</strong> awaiting review</span>
+            </>
+          )}
+        </div>
       </div>
 
       {notice && <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><Check className="h-4 w-4" />{notice}</div>}
 
       <Card>
-        <CardHeader className="border-b pb-4"><CardTitle className="text-base">Designer directory</CardTitle><div className="mt-3 flex flex-col gap-3 sm:flex-row"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email, ID, or specialization" className="pl-9" aria-label="Search designers" /></div><div className="grid grid-cols-2 gap-2 sm:w-[360px]">{FILTERS.map(({ key, label, options }) => <select key={key} value={filters[key]} onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.value }))} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm" aria-label={label}><option value="">{label}</option>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select>)}</div></div></CardHeader>
-        <CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm"><thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-6 py-3 font-medium">Designer</th><th className="px-4 py-3 font-medium">Specialization</th><th className="px-4 py-3 font-medium">Themes</th><th className="px-4 py-3 font-medium">Approval rate</th><th className="px-4 py-3 font-medium">Status</th><th className="px-6 py-3 text-right font-medium">Action</th></tr></thead><tbody className="divide-y">{filteredDesigners.map((designer) => <tr key={designer.id} className="hover:bg-slate-50/80"><td className="px-6 py-4"><button type="button" onClick={() => setSelectedId(designer.id)} className="flex items-center gap-3 text-left"><DesignerAvatar designer={designer} /><span><span className="block font-medium text-foreground">{designer.name}</span><span className="block text-xs text-muted-foreground">{designer.email}</span></span></button></td><td className="px-4 py-4"><Badge variant="outline">{designer.specialization}</Badge></td><td className="px-4 py-4 font-medium">{designer.themeCount}</td><td className="px-4 py-4">{designer.approvalRate ? `${designer.approvalRate}%` : '-'}</td><td className="px-4 py-4"><StatusBadge status={designer.status} /></td><td className="px-6 py-4 text-right"><Button variant="ghost" size="sm" onClick={() => setSelectedId(designer.id)}><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Open {designer.name}</span></Button></td></tr>)}</tbody></table></div>{!filteredDesigners.length && <div className="px-6 py-12 text-center text-sm text-muted-foreground">No designers match these filters.</div>}<div className="border-t px-6 py-3 text-xs text-muted-foreground">Showing {filteredDesigners.length} of {designers.length} designers</div></CardContent>
+        <CardHeader className="border-b pb-4">
+          <CardTitle className="text-base">Designer directory</CardTitle>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email, ID, or specialization" className="pl-9" aria-label="Search designers" />
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:w-[360px]">
+              {FILTERS.map(({ key, label, options }) => (
+                <select key={key} value={filters[key]} onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.value }))} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm" aria-label={label}>
+                  <option value="">{label}</option>
+                  {options.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px] text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-6 py-3 font-medium">Designer</th>
+                  <th className="px-4 py-3 font-medium">Specialization</th>
+                  <th className="px-4 py-3 font-medium">Themes</th>
+                  <th className="px-4 py-3 font-medium">Approval rate</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-6 py-3 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {isLoading ? (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <tr key={i} className="hover:bg-slate-50/80">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <Skeleton className="h-9 w-9 rounded-full shrink-0" />
+                          <div className="space-y-1">
+                            <Skeleton className="h-4 w-32" />
+                            <Skeleton className="h-3 w-40" />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4"><Skeleton className="h-6 w-20 rounded-md" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-4 w-8" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-4 w-12" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-6 w-16 rounded-full" /></td>
+                      <td className="px-6 py-4 text-right"><Skeleton className="h-8 w-8 rounded-md ml-auto" /></td>
+                    </tr>
+                  ))
+                ) : (
+                  filteredDesigners.map((designer) => (
+                    <tr key={designer.id} className="hover:bg-slate-50/80">
+                      <td className="px-6 py-4">
+                        <button type="button" onClick={() => setSelectedId(designer.id)} className="flex items-center gap-3 text-left">
+                          <DesignerAvatar designer={designer} />
+                          <span>
+                            <span className="block font-medium text-foreground">{designer.name}</span>
+                            <span className="block text-xs text-muted-foreground">{designer.email}</span>
+                          </span>
+                        </button>
+                      </td>
+                      <td className="px-4 py-4"><Badge variant="outline">{designer.specialization}</Badge></td>
+                      <td className="px-4 py-4 font-medium">{designer.themeCount}</td>
+                      <td className="px-4 py-4">{designer.approvalRate ? `${designer.approvalRate}%` : '-'}</td>
+                      <td className="px-4 py-4"><StatusBadge status={designer.status} /></td>
+                      <td className="px-6 py-4 text-right">
+                        <Button variant="ghost" size="sm" onClick={() => setSelectedId(designer.id)}>
+                          <MoreHorizontal className="h-4 w-4" /><span className="sr-only">Open {designer.name}</span>
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          {!isLoading && !filteredDesigners.length && <div className="px-6 py-12 text-center text-sm text-muted-foreground">No designers match these filters.</div>}
+          <div className="border-t px-6 py-3 text-xs text-muted-foreground">
+            {isLoading ? <Skeleton className="h-4 w-36" /> : `Showing ${filteredDesigners.length} of ${designers.length} designers`}
+          </div>
+        </CardContent>
       </Card>
 
       {selectedDesigner && <DesignerDrawer designer={selectedDesigner} onClose={() => setSelectedId(null)} onAction={requestAction} />}
 
-      <Dialog open={Boolean(pendingAction)} onOpenChange={(open) => !open && setPendingAction(null)}><DialogContent><DialogHeader><DialogTitle>{actionCopy?.[0]}</DialogTitle><DialogDescription>{actionCopy?.[1]}</DialogDescription></DialogHeader><div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm"><DesignerAvatar designer={pendingDesigner || MOCK_DESIGNERS[0]} /><div><p className="font-medium">{pendingDesigner?.name}</p><p className="text-muted-foreground">{pendingDesigner?.email}</p></div></div>{pendingAction?.type === 'category' && <select value={categoryDraft} onChange={(event) => setCategoryDraft(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm" aria-label="Primary category">{CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select>}{pendingAction?.type === 'permissions' && <div className="space-y-2">{PERMISSIONS.map((permission) => <label key={permission} className="flex items-center gap-3 rounded-md border p-3 text-sm"><input type="checkbox" checked={permissionDraft.includes(permission)} onChange={(event) => setPermissionDraft((current) => event.target.checked ? [...current, permission] : current.filter((item) => item !== permission))} />{permission}</label>)}</div>}<DialogFooter><Button variant="outline" onClick={() => setPendingAction(null)}>Cancel</Button><Button variant={['reject', 'suspend'].includes(pendingAction?.type) ? 'destructive' : 'default'} onClick={confirmAction}>Confirm action</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={Boolean(pendingAction)} onOpenChange={(open) => !open && setPendingAction(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{actionCopy?.[0]}</DialogTitle><DialogDescription>{actionCopy?.[1]}</DialogDescription></DialogHeader>
+          {pendingDesigner && (
+            <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+              <DesignerAvatar designer={pendingDesigner} />
+              <div>
+                <p className="font-medium">{pendingDesigner.name}</p>
+                <p className="text-muted-foreground">{pendingDesigner.email}</p>
+              </div>
+            </div>
+          )}
+          {pendingAction?.type === 'category' && (
+            <select value={categoryDraft} onChange={(event) => setCategoryDraft(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm" aria-label="Primary category">
+              {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
+            </select>
+          )}
+          {pendingAction?.type === 'permissions' && (
+            <div className="space-y-2">
+              {PERMISSIONS.map((permission) => (
+                <label key={permission} className="flex items-center gap-3 rounded-md border p-3 text-sm">
+                  <input type="checkbox" checked={permissionDraft.includes(permission)} onChange={(event) => setPermissionDraft((current) => event.target.checked ? [...current, permission] : current.filter((item) => item !== permission))} />
+                  {permission}
+                </label>
+              ))}
+            </div>
+          )}
+          <DialogFooter><Button variant="outline" onClick={() => setPendingAction(null)}>Cancel</Button><Button variant={['reject', 'suspend'].includes(pendingAction?.type) ? 'destructive' : 'default'} onClick={confirmAction}>Confirm action</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

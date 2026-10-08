@@ -5,42 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
-
-const MOCK_THEMES_RESPONSE = {
-  themes: [
-    {
-      _id: 'theme-aurora', name: 'Aurora Studio', slug: 'aurora-studio', category: 'global', subCategory: 'Minimal', tier: 'premium',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=900&q=85', previewImageUrl: null,
-      status: 'published', submittedAt: '2026-08-15T10:00:00.000Z', reviewedAt: '2026-08-18T15:30:00.000Z', reviewNotes: null,
-      isFeatured: true, scheduledReleaseAt: null, usageCount: 42, createdAt: '2026-08-08T10:00:00.000Z', updatedAt: '2026-08-18T15:30:00.000Z',
-    },
-    {
-      _id: 'theme-monsoon', name: 'Monsoon Market', slug: 'monsoon-market', category: 'india', subCategory: 'Business', tier: 'free',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85', previewImageUrl: null,
-      status: 'draft', submittedAt: '2026-09-28T09:00:00.000Z', reviewedAt: null, reviewNotes: null,
-      isFeatured: false, scheduledReleaseAt: null, usageCount: 0, createdAt: '2026-09-20T10:00:00.000Z', updatedAt: '2026-09-28T09:00:00.000Z',
-    },
-    {
-      _id: 'theme-saffron', name: 'Saffron Notes', slug: 'saffron-notes', category: 'india', subCategory: 'Editorial', tier: 'free',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85', previewImageUrl: null,
-      status: 'draft', submittedAt: null, reviewedAt: null, reviewNotes: null,
-      isFeatured: false, scheduledReleaseAt: null, usageCount: 0, createdAt: '2026-09-14T10:00:00.000Z', updatedAt: '2026-09-14T10:00:00.000Z',
-    },
-    {
-      _id: 'theme-cobalt', name: 'Cobalt Field', slug: 'cobalt-field', category: 'global', subCategory: 'Portfolio', tier: 'premium',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=85', previewImageUrl: null,
-      status: 'draft', submittedAt: null, reviewedAt: '2026-09-05T15:30:00.000Z', reviewNotes: 'Add a stronger contrast option for body text before resubmitting.',
-      isFeatured: false, scheduledReleaseAt: null, usageCount: 0, createdAt: '2026-08-29T10:00:00.000Z', updatedAt: '2026-09-05T15:30:00.000Z',
-    },
-    {
-      _id: 'theme-kite', name: 'Kite Workshop', slug: 'kite-workshop', category: 'india', subCategory: 'Playful', tier: 'free',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=85', previewImageUrl: null,
-      status: 'unpublished', submittedAt: null, reviewedAt: '2026-08-21T15:30:00.000Z', reviewNotes: null,
-      isFeatured: false, scheduledReleaseAt: null, usageCount: 0, createdAt: '2026-08-10T10:00:00.000Z', updatedAt: '2026-08-21T15:30:00.000Z',
-    },
-  ],
-};
 
 const STATUS_META = {
   draft: { label: 'Draft', variant: 'secondary' },
@@ -62,15 +28,14 @@ function formatDate(value) {
   return value ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)) : 'Not submitted';
 }
 
-/** /designer — designer-owned themes connected to /api/themes/mine with fallback. */
+/** /designer — designer-owned themes connected to /api/themes/mine. */
 export default function MyThemesPage() {
   const navigate = useNavigate();
-  const [themes, setThemes] = useState(MOCK_THEMES_RESPONSE.themes);
+  const [themes, setThemes] = useState([]);
   const [notice, setNotice] = useState('');
   const [feedbackTheme, setFeedbackTheme] = useState(null);
   const [previewTheme, setPreviewTheme] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUsingMock, setIsUsingMock] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
@@ -80,17 +45,14 @@ export default function MyThemesPage() {
         const data = await api.themes.getMyThemes();
         if (!isCurrent) return;
         const list = Array.isArray(data) ? data : data?.themes;
-        if (Array.isArray(list) && list.length) {
+        if (Array.isArray(list)) {
           setThemes(list);
-          setIsUsingMock(false);
-        } else if (Array.isArray(list)) {
+        } else {
           setThemes([]);
-          setIsUsingMock(false);
         }
       } catch {
         if (!isCurrent) return;
-        setThemes(MOCK_THEMES_RESPONSE.themes);
-        setIsUsingMock(true);
+        setThemes([]);
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -146,14 +108,7 @@ export default function MyThemesPage() {
     <div className="flex flex-col gap-6 text-foreground">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Designer studio</p>
-            {isUsingMock && (
-              <Badge variant="outline" className="text-[10px] text-muted-foreground border-dashed">
-                Mock / Offline Mode
-              </Badge>
-            )}
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Designer studio</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">My themes</h1>
           <p className="mt-2 text-sm text-muted-foreground">Shape, review, and publish the visual systems you create.</p>
         </div>
@@ -163,26 +118,64 @@ export default function MyThemesPage() {
       {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</div>}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Total themes" value={metrics.total} detail="Across every status" />
-        <Metric label="Published" value={metrics.published} detail="Live in marketplace" />
-        <Metric label="Pending review" value={metrics.pending} detail="Waiting for moderation" />
-        <Metric label="Profile uses" value={metrics.uses} detail="Active applications" />
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}><CardContent className="p-4 space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-7 w-12" /><Skeleton className="h-3 w-28" /></CardContent></Card>
+          ))
+        ) : (
+          <>
+            <Metric label="Total themes" value={metrics.total} detail="Across every status" />
+            <Metric label="Published" value={metrics.published} detail="Live in marketplace" />
+            <Metric label="Pending review" value={metrics.pending} detail="Waiting for moderation" />
+            <Metric label="Profile uses" value={metrics.uses} detail="Active applications" />
+          </>
+        )}
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {themes.map((theme) => (
-          <ThemeCard
-            key={theme._id}
-            theme={theme}
-            onEdit={() => navigate(`/designer/new?theme=${theme._id}`)}
-            onDuplicate={() => duplicateTheme(theme)}
-            onArchive={() => archiveTheme(theme)}
-            onSubmit={() => submitTheme(theme)}
-            onFeedback={() => setFeedbackTheme(theme)}
-            onPreview={() => setPreviewTheme(theme)}
-          />
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card key={i} className="overflow-hidden">
+              <Skeleton className="aspect-[1.65] w-full" />
+              <CardHeader className="gap-2 pb-3">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </CardHeader>
+              <CardContent className="space-y-3 pb-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <Skeleton className="h-8 w-16" />
+                  <Skeleton className="h-8 w-20" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : themes.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center p-12 text-center">
+          <p className="text-base font-semibold">No themes found</p>
+          <p className="mt-1 text-sm text-muted-foreground">You haven't created any themes yet. Start designing your first visual theme!</p>
+          <Button className="mt-4" onClick={() => navigate('/designer/new')}><Plus /> Create your first theme</Button>
+        </Card>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {themes.map((theme) => (
+            <ThemeCard
+              key={theme._id}
+              theme={theme}
+              onEdit={() => navigate(`/designer/new?theme=${theme._id}`)}
+              onDuplicate={() => duplicateTheme(theme)}
+              onArchive={() => archiveTheme(theme)}
+              onSubmit={() => submitTheme(theme)}
+              onFeedback={() => setFeedbackTheme(theme)}
+              onPreview={() => setPreviewTheme(theme)}
+            />
+          ))}
+        </div>
+      )}
 
       <Dialog open={feedbackTheme !== null} onOpenChange={(open) => !open && setFeedbackTheme(null)}>
         <DialogContent>

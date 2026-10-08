@@ -18,6 +18,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import api from '@/services/api';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * Backend Model Enums & Constants
@@ -88,212 +89,10 @@ const CANNED_RESPONSES = [
   },
 ];
 
-/**
- * Initial Mock Tickets
- */
-const INITIAL_TICKETS = [
-  {
-    _id: 'tkt_4891',
-    ticketNumber: 'TKT-4891',
-    subject: 'Need help connecting custom domain bio.northstar.design',
-    category: 'technical',
-    priority: 'high',
-    status: 'open',
-    assignedTo: 'admin_1', // Sarah Jenkins
-    createdAt: '2025-10-06T19:30:00.000Z',
-    updatedAt: '2025-10-06T20:15:00.000Z',
-    creator: {
-      name: 'Aarav Mehta',
-      email: 'aarav@northstar.design',
-      slug: 'aarav-mehta',
-      accountType: 'Business',
-      tier: 'Business Growth',
-      country: 'India',
-      linksCount: 8,
-      viewsCount: '24.8K',
-      joined: 'Jan 2025',
-    },
-    messages: [
-      {
-        authorType: 'User',
-        authorName: 'Aarav Mehta',
-        body: 'Hello team, I added the CNAME record for bio.northstar.design pointing to cname.linktree.io about 3 hours ago on Cloudflare, but the status still says "Pending SSL verification" in my dashboard. Could someone check if our DNS is configured properly?',
-        isInternalNote: false,
-        createdAt: '2025-10-06T19:30:00.000Z',
-      },
-      {
-        authorType: 'AdminUser',
-        authorName: 'Sarah Jenkins',
-        body: 'Investigated Cloudflare proxy status: user had Cloudflare orange-cloud proxy enabled, which prevents our Let\'s Encrypt HTTP challenge. Prompted user to switch proxy status to DNS-only (grey cloud).',
-        isInternalNote: true,
-        createdAt: '2025-10-06T19:48:00.000Z',
-      },
-      {
-        authorType: 'AdminUser',
-        authorName: 'Sarah Jenkins',
-        body: 'Hi Aarav! Thanks for reaching out. We took a look at your domain. Because you are using Cloudflare, please ensure the CNAME record proxy status is set to "DNS only" (grey cloud icon) instead of "Proxied" (orange cloud). Once set to DNS only, our SSL challenge will verify within 5 minutes.',
-        isInternalNote: false,
-        createdAt: '2025-10-06T20:15:00.000Z',
-      },
-    ],
-  },
-  {
-    _id: 'tkt_4887',
-    ticketNumber: 'TKT-4887',
-    subject: 'Razorpay invoice shows wrong GSTIN number for annual plan',
-    category: 'billing',
-    priority: 'urgent',
-    status: 'in_progress',
-    assignedTo: 'admin_2', // Devon Vance
-    createdAt: '2025-10-06T16:10:00.000Z',
-    updatedAt: '2025-10-06T17:40:00.000Z',
-    creator: {
-      name: 'Rohan Kapoor',
-      email: 'rohan@kapoorstudio.in',
-      slug: 'kapoor-studio',
-      accountType: 'Business',
-      tier: 'Business Growth',
-      country: 'India',
-      linksCount: 14,
-      viewsCount: '61.4K',
-      joined: 'Nov 2024',
-    },
-    messages: [
-      {
-        authorType: 'User',
-        authorName: 'Rohan Kapoor',
-        body: 'Our accounting department noticed that invoice #INV-2025-0840 has our old state GSTIN (07AABCK...) instead of our updated Karnataka registration (29AABCK...). Can you please issue a revised GST tax invoice so we can claim input tax credit for September?',
-        isInternalNote: false,
-        createdAt: '2025-10-06T16:10:00.000Z',
-      },
-      {
-        authorType: 'AdminUser',
-        authorName: 'Devon Vance',
-        body: 'Checked Razorpay GST portal. User uploaded certificate. Ready to re-issue credit note and rectified tax invoice.',
-        isInternalNote: true,
-        createdAt: '2025-10-06T17:00:00.000Z',
-      },
-      {
-        authorType: 'AdminUser',
-        authorName: 'Devon Vance',
-        body: 'Hi Rohan, we have verified your GST certificate. We are generating the credit note and will upload the rectified tax invoice to your dashboard shortly.',
-        isInternalNote: false,
-        createdAt: '2025-10-06T17:40:00.000Z',
-      },
-    ],
-  },
-  {
-    _id: 'tkt_4882',
-    ticketNumber: 'TKT-4882',
-    subject: 'Header font in Sunday Paper theme appears clipped on iOS Safari',
-    category: 'theme',
-    priority: 'normal',
-    status: 'in_progress',
-    assignedTo: 'admin_3', // Priya Nambiar
-    createdAt: '2025-10-06T13:20:00.000Z',
-    updatedAt: '2025-10-06T14:45:00.000Z',
-    creator: {
-      name: 'Elena Petrov',
-      email: 'elena@petrova.art',
-      slug: 'elena-petrova',
-      accountType: 'Creator',
-      tier: 'Premium Pro',
-      country: 'Germany',
-      linksCount: 24,
-      viewsCount: '32.6K',
-      joined: 'Mar 2024',
-    },
-    messages: [
-      {
-        authorType: 'User',
-        authorName: 'Elena Petrov',
-        body: 'When viewing my profile on an iPhone 15 running Safari, the descenders on letters like "g", "y", and "p" in my title are getting cut off at the bottom. Works fine on desktop Chrome.',
-        isInternalNote: false,
-        createdAt: '2025-10-06T13:20:00.000Z',
-      },
-      {
-        authorType: 'AdminUser',
-        authorName: 'Priya Nambiar',
-        body: 'Identified root cause: line-height: 1.05 in Sunday Paper theme CSS token preset. Tested line-height: 1.2 which resolves iOS Safari font bounding box.',
-        isInternalNote: true,
-        createdAt: '2025-10-06T14:15:00.000Z',
-      },
-    ],
-  },
-  {
-    _id: 'tkt_4874',
-    ticketNumber: 'TKT-4874',
-    subject: 'Storefront digital download link expired after customer payment',
-    category: 'technical',
-    priority: 'normal',
-    status: 'open',
-    assignedTo: null, // Unassigned
-    createdAt: '2025-10-06T10:15:00.000Z',
-    updatedAt: '2025-10-06T10:15:00.000Z',
-    creator: {
-      name: 'Maya Chen',
-      email: 'maya@mayachen.co',
-      slug: 'maya-chen',
-      accountType: 'Creator',
-      tier: 'Free',
-      country: 'United States',
-      linksCount: 5,
-      viewsCount: '8.2K',
-      joined: 'Feb 2025',
-    },
-    messages: [
-      {
-        authorType: 'User',
-        authorName: 'Maya Chen',
-        body: 'A customer purchased my digital photography guide (Order #ORD-902) but emailed saying the download link expired after 2 hours. Can someone please renew the download token for them?',
-        isInternalNote: false,
-        createdAt: '2025-10-06T10:15:00.000Z',
-      },
-    ],
-  },
-  {
-    _id: 'tkt_4869',
-    ticketNumber: 'TKT-4869',
-    subject: 'Requesting account deletion and GDPR data export',
-    category: 'account',
-    priority: 'low',
-    status: 'closed',
-    assignedTo: 'admin_4', // Alex Rivera
-    createdAt: '2025-10-05T14:30:00.000Z',
-    updatedAt: '2025-10-06T09:00:00.000Z',
-    creator: {
-      name: 'Sofia Alvarez',
-      email: 'sofia@studioalvarez.com',
-      slug: 'studio-alvarez',
-      accountType: 'Business',
-      tier: 'Premium Pro',
-      country: 'Spain',
-      linksCount: 11,
-      viewsCount: '17.6K',
-      joined: 'Oct 2024',
-    },
-    messages: [
-      {
-        authorType: 'User',
-        authorName: 'Sofia Alvarez',
-        body: 'Please send my complete GDPR user archive and remove our business domain association.',
-        isInternalNote: false,
-        createdAt: '2025-10-05T14:30:00.000Z',
-      },
-      {
-        authorType: 'AdminUser',
-        authorName: 'Alex Rivera',
-        body: 'Hi Sofia, your encrypted archive has been generated and sent to your email. Your profile has been scheduled for permanent purge in accordance with our 30-day retention window.',
-        isInternalNote: false,
-        createdAt: '2025-10-06T09:00:00.000Z',
-      },
-    ],
-  },
-];
-
 export default function SupportPage() {
-  const [tickets, setTickets] = useState(INITIAL_TICKETS);
-  const [selectedTicketId, setSelectedTicketId] = useState('tkt_4891');
+  const [tickets, setTickets] = useState([]);
+  const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -302,6 +101,7 @@ export default function SupportPage() {
 
   useEffect(() => {
     let isCurrent = true;
+    setIsLoading(true);
     api.admin.getSupportTickets()
       .then((data) => {
         if (!isCurrent) return;
@@ -346,10 +146,22 @@ export default function SupportPage() {
           }));
           setTickets(mapped);
           setSelectedTicketId(mapped[0]._id);
+        } else {
+          setTickets([]);
+          setSelectedTicketId(null);
         }
       })
       .catch((err) => {
-        console.warn('Using local fallback support tickets:', err);
+        console.warn('Failed to load support tickets:', err);
+        if (isCurrent) {
+          setTickets([]);
+          setSelectedTicketId(null);
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
       });
     return () => { isCurrent = false; };
   }, []);
@@ -652,7 +464,20 @@ export default function SupportPage() {
 
           {/* Ticket List Scroll area */}
           <div className="flex-1 overflow-y-auto divide-y">
-            {filteredTickets.length === 0 ? (
+            {isLoading ? (
+              <div className="p-3 space-y-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="p-3 space-y-2 border rounded-lg">
+                    <div className="flex justify-between items-center">
+                      <Skeleton className="h-4 w-16" />
+                      <Skeleton className="h-4 w-12 rounded" />
+                    </div>
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredTickets.length === 0 ? (
               <div className="p-8 text-center">
                 <SlidersHorizontal className="mx-auto h-8 w-8 text-muted-foreground/60" />
                 <p className="mt-2 text-xs font-semibold text-foreground">No tickets found</p>
@@ -752,8 +577,24 @@ export default function SupportPage() {
           </div>
         </Card>
 
-        {/* RIGHT PANE: ACTIVE TICKET THREAD & COMPOSER (7 cols on lg) */}
-        {activeTicket ? (
+        {isLoading ? (
+          <Card className="shadow-xs flex flex-col h-[740px] p-6 lg:col-span-7 space-y-4">
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="space-y-1.5 flex-1">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+            </div>
+            <Skeleton className="h-10 w-full" />
+            <div className="flex-1 space-y-3 pt-4">
+              <Skeleton className="h-16 w-3/4 rounded-xl" />
+              <Skeleton className="h-20 w-2/3 ml-auto rounded-xl" />
+              <Skeleton className="h-16 w-4/5 rounded-xl" />
+            </div>
+            <Skeleton className="h-14 w-full rounded-lg" />
+          </Card>
+        ) : activeTicket ? (
           <Card
             className={cn(
               'shadow-xs flex flex-col h-[740px] overflow-hidden lg:col-span-7',

@@ -5,32 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
-
-const MOCK_SUBMISSIONS_RESPONSE = {
-  themes: [
-    {
-      _id: 'theme-aurora', name: 'Aurora Studio', version: 'v1.2', category: 'global', subCategory: 'Minimal', tier: 'premium',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=240&q=80',
-      status: 'published', submittedAt: '2026-08-15T10:00:00.000Z', reviewedAt: '2026-08-18T15:30:00.000Z', reviewNotes: null, reviewerName: 'Maya Shah',
-    },
-    {
-      _id: 'theme-monsoon', name: 'Monsoon Market', version: 'v1.0', category: 'india', subCategory: 'Business', tier: 'free',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=240&q=80',
-      status: 'draft', submittedAt: '2026-09-28T09:00:00.000Z', reviewedAt: null, reviewNotes: null, reviewerName: null,
-    },
-    {
-      _id: 'theme-cobalt', name: 'Cobalt Field', version: 'v2.1', category: 'global', subCategory: 'Portfolio', tier: 'premium',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=240&q=80',
-      status: 'draft', submittedAt: null, reviewedAt: '2026-09-05T15:30:00.000Z', reviewNotes: 'Add a stronger contrast option for body text before resubmitting.', reviewerName: 'Rohan Mehta',
-    },
-    {
-      _id: 'theme-kite', name: 'Kite Workshop', version: 'v1.1', category: 'india', subCategory: 'Playful', tier: 'free',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=240&q=80',
-      status: 'unpublished', submittedAt: '2026-08-08T11:00:00.000Z', reviewedAt: '2026-08-12T12:15:00.000Z', reviewNotes: null, reviewerName: 'Maya Shah',
-    },
-  ],
-};
 
 const FILTERS = [
   { value: 'all', label: 'All submissions' },
@@ -58,22 +34,30 @@ function formatDate(value) {
 /** /designer/submissions — submission history shaped like GET /api/themes/mine. */
 export default function SubmissionsPage() {
   const navigate = useNavigate();
-  const [submissions, setSubmissions] = useState(MOCK_SUBMISSIONS_RESPONSE.themes);
+  const [submissions, setSubmissions] = useState([]);
   const [filter, setFilter] = useState('all');
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [notice, setNotice] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isCurrent = true;
     api.themes.getMyThemes()
       .then((data) => {
         if (!isCurrent) return;
-        if (Array.isArray(data) && data.length > 0) {
-          setSubmissions(data);
+        const list = Array.isArray(data) ? data : data?.themes;
+        if (Array.isArray(list)) {
+          setSubmissions(list);
+        } else {
+          setSubmissions([]);
         }
       })
       .catch((err) => {
-        console.warn('Using local fallback submissions:', err);
+        console.warn('Error fetching submissions:', err);
+        if (isCurrent) setSubmissions([]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
       });
     return () => { isCurrent = false; };
   }, []);
@@ -108,8 +92,52 @@ export default function SubmissionsPage() {
       <Card>
         <CardHeader className="gap-4 pb-4"><div><CardTitle>Submission history</CardTitle><CardDescription className="mt-1">Review status, dates, and moderation notes for your theme versions.</CardDescription></div><div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter submissions">{FILTERS.map((item) => <button key={item.value} type="button" role="tab" aria-selected={filter === item.value} onClick={() => setFilter(item.value)} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${filter === item.value ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}>{item.label}<span className="ml-1.5 opacity-70">{item.value === 'all' ? submissions.length : submissions.filter((submission) => getSubmissionStatus(submission) === item.value).length}</span></button>)}</div></CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto"><table className="w-full min-w-190 text-sm"><thead className="border-y bg-muted/40 text-left text-xs text-muted-foreground"><tr><th className="px-6 py-3 font-medium">Theme</th><th className="px-4 py-3 font-medium">Version</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3 font-medium">Submitted</th><th className="px-4 py-3 font-medium">Reviewed</th><th className="px-6 py-3 text-right font-medium">Action</th></tr></thead><tbody className="divide-y">{filteredSubmissions.map((submission) => <SubmissionRow key={submission._id} submission={submission} onOpen={() => setSelectedSubmission(submission)} onEdit={() => navigate(`/designer/new?theme=${submission._id}`)} />)}</tbody></table></div>
-          {filteredSubmissions.length === 0 && <div className="px-6 py-12 text-center"><p className="font-medium">No submissions in this view</p><p className="mt-1 text-sm text-muted-foreground">Try another status filter to see more history.</p></div>}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-190 text-sm">
+              <thead className="border-y bg-muted/40 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-6 py-3 font-medium">Theme</th>
+                  <th className="px-4 py-3 font-medium">Version</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Submitted</th>
+                  <th className="px-4 py-3 font-medium">Reviewed</th>
+                  <th className="px-6 py-3 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {isLoading ? (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <tr key={i} className="align-middle">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <Skeleton className="h-10 w-10 rounded-lg shrink-0" />
+                          <div className="space-y-1">
+                            <Skeleton className="h-4 w-32" />
+                            <Skeleton className="h-3 w-20" />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4"><Skeleton className="h-4 w-10" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-6 w-24 rounded-full" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-4 w-24" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-4 w-24" /></td>
+                      <td className="px-6 py-4 text-right"><Skeleton className="h-8 w-20 ml-auto" /></td>
+                    </tr>
+                  ))
+                ) : (
+                  filteredSubmissions.map((submission) => (
+                    <SubmissionRow key={submission._id} submission={submission} onOpen={() => setSelectedSubmission(submission)} onEdit={() => navigate(`/designer/new?theme=${submission._id}`)} />
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          {!isLoading && filteredSubmissions.length === 0 && (
+            <div className="px-6 py-12 text-center">
+              <p className="font-medium">No submissions in this view</p>
+              <p className="mt-1 text-sm text-muted-foreground">Try another status filter or submit a theme to see history.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 

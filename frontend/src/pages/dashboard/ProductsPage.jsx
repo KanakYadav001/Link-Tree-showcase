@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FormField } from '@/components/form/FormField';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/services/api';
 
 const PRODUCT_TYPES = [
@@ -14,13 +15,6 @@ const PRODUCT_TYPES = [
   { value: 'physical', label: 'Physical' },
   { value: 'digital', label: 'Digital' },
   { value: 'service', label: 'Services' },
-];
-
-const MOCK_PRODUCTS = [
-  { _id: 'prod-1', title: 'Studio Starter Kit', sku: 'STUDIO-001', description: 'A practical toolkit for planning and launching your next creative project.', type: 'physical', price: 2499, discountPrice: 1999, currency: 'INR', stock: 18, tags: ['Featured', 'New'], images: ['https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80'], actionType: 'checkout', isHidden: false, salesCount: 42 },
-  { _id: 'prod-2', title: 'Brand Clarity Workshop', sku: 'WORKSHOP-02', description: 'A focused 90-minute session to turn a loose idea into a clear brand direction.', type: 'service', price: 4500, discountPrice: null, currency: 'INR', stock: null, tags: ['Popular'], images: ['https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=800&q=80'], actionType: 'booking', isHidden: false, salesCount: 16 },
-  { _id: 'prod-3', title: 'The Creator Field Notes', sku: 'NOTES-003', description: 'A printable workbook with prompts, checklists, and space to think out loud.', type: 'digital', price: 799, discountPrice: 599, currency: 'INR', stock: null, tags: ['Download'], images: ['https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=800&q=80'], actionType: 'download', isHidden: false, salesCount: 89 },
-  { _id: 'prod-4', title: 'Limited Edition Poster', sku: 'POSTER-004', description: 'Museum-quality art print on heavyweight, archival paper.', type: 'physical', price: 1200, discountPrice: null, currency: 'INR', stock: 0, tags: ['Sold out'], images: ['https://images.unsplash.com/photo-1549490349-8643362247b5?auto=format&fit=crop&w=800&q=80'], actionType: 'checkout', isHidden: true, salesCount: 27 },
 ];
 
 const TYPE_META = {
@@ -44,9 +38,9 @@ function stockState(product) {
   return { label: `${product.stock} in stock`, className: 'text-emerald-600' };
 }
 
-/** /dashboard/products — Connected to /api/products with graceful mock fallback. */
+/** /dashboard/products — Live products from /api/products with skeleton loading. */
 export default function ProductsPage() {
-  const [products, setProducts] = useState(MOCK_PRODUCTS);
+  const [products, setProducts] = useState([]);
   const [productType, setProductType] = useState('all');
   const [search, setSearch] = useState('');
   const [view, setView] = useState('grid');
@@ -81,8 +75,8 @@ export default function ProductsPage() {
         }
       } catch {
         if (!isCurrent) return;
-        setProducts(MOCK_PRODUCTS);
-        setIsUsingMock(true);
+        setProducts([]);
+        setIsUsingMock(false);
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -316,14 +310,30 @@ export default function ProductsPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {filteredProducts.length === 0 && (
+          {isLoading ? (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="overflow-hidden rounded-xl border p-4 space-y-3">
+                  <Skeleton className="aspect-[1.55] w-full rounded-lg" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-4 w-full" />
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <Skeleton className="h-6 w-20" />
+                    <Skeleton className="h-6 w-16" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">
               <Search className="text-muted-foreground" />
               <h3 className="font-semibold">No products found</h3>
               <p className="text-sm text-muted-foreground">Try another search or add your first product.</p>
             </div>
-          )}
-          {view === 'grid' && filteredProducts.length > 0 && (
+          ) : null}
+          {!isLoading && view === 'grid' && filteredProducts.length > 0 && (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filteredProducts.map((product) => {
                 const typeMeta = TYPE_META[product.type] || TYPE_META.physical;
@@ -377,7 +387,7 @@ export default function ProductsPage() {
               })}
             </div>
           )}
-          {view === 'table' && filteredProducts.length > 0 && (
+          {!isLoading && view === 'table' && filteredProducts.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-170 text-sm">
                 <thead>
