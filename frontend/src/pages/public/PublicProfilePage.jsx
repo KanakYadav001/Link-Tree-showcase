@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ProfileThemeProvider, useProfileTheme } from '@/theme/ThemeProvider';
 import { ProfileLinkButton } from '@/components/ui/shared/ProfileLinkButton';
 import { publicApi } from '@/services/api';
+import { toEmbedUrl } from '@/lib/videoUtils';
 
 const SOCIAL_ICONS = { instagram: Link2, facebook: Link2, youtube: Play, linkedin: Link2, x: Link2, pinterest: Link2, telegram: Send, whatsapp: MessageCircle, email: Mail, phone: Phone, website: Globe2, spotify: Music2, github: Link2 };
 
