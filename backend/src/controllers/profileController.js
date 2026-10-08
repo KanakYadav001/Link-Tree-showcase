@@ -93,7 +93,10 @@ const generateQRCode = async (req, res) => {
       return res.status(404).json({ message: "Profile not found" });
     }
     // 2. Build target public profile URL
-    const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+    let clientOrigin = process.env.CLIENT_ORIGIN || "https://link-tree-showcase.vercel.app";
+    if (!clientOrigin || clientOrigin.includes('localhost')) {
+      clientOrigin = 'https://link-tree-showcase.vercel.app';
+    }
     const publicProfileUrl = `${clientOrigin}/${profile.slug}`;
     // 3. Generate QR Code image buffer (PNG)
     const qrBuffer = await QRCode.toBuffer(publicProfileUrl, {
