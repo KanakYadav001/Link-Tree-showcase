@@ -75,16 +75,48 @@ export default function DesignersPage() {
 
   function requestAction(designer, type) { if (type === 'category') setCategoryDraft(designer.categories[0] || CATEGORIES[0]); if (type === 'permissions') setPermissionDraft(designer.permissions); setPendingAction({ designerId: designer.id, type }); }
   function updateDesigner(designerId, changes) { setDesigners((current) => current.map((designer) => designer.id === designerId ? { ...designer, ...changes } : designer)); }
-  function confirmAction() {
+  async function confirmAction() {
     if (!pendingAction) return;
     const designer = designers.find((item) => item.id === pendingAction.designerId);
     if (!designer) return;
-    if (pendingAction.type === 'approve') { updateDesigner(designer.id, { applicationStatus: 'Approved', status: 'Active' }); setNotice(`${designer.name}'s application was approved.`); }
-    else if (pendingAction.type === 'reject') { updateDesigner(designer.id, { applicationStatus: 'Rejected', status: 'Suspended' }); setNotice(`${designer.name}'s application was rejected.`); }
-    else if (pendingAction.type === 'suspend' || pendingAction.type === 'reactivate') { const status = pendingAction.type === 'suspend' ? 'Suspended' : 'Active'; updateDesigner(designer.id, { status }); setNotice(`${designer.name} is now ${status.toLowerCase()}.`); }
-    else if (pendingAction.type === 'category') { updateDesigner(designer.id, { specialization: categoryDraft, categories: [categoryDraft, ...designer.categories.filter((category) => category !== categoryDraft)] }); setNotice(`${designer.name}'s primary category is now ${categoryDraft}.`); }
-    else { updateDesigner(designer.id, { permissions: permissionDraft }); setNotice(`Permissions updated for ${designer.name}.`); }
-    setPendingAction(null); window.setTimeout(() => setNotice(''), 3500);
+    if (pendingAction.type === 'approve') {
+      try {
+        await api.admin.suspendUser(designer.id, false, 'Designer application approved');
+      } catch (err) {
+        console.warn('Backend user activation note:', err);
+      }
+      updateDesigner(designer.id, { applicationStatus: 'Approved', status: 'Active' });
+      setNotice(`${designer.name}'s application was approved.`);
+    } else if (pendingAction.type === 'reject') {
+      try {
+        await api.admin.suspendUser(designer.id, true, 'Designer application rejected');
+      } catch (err) {
+        console.warn('Backend user rejection note:', err);
+      }
+      updateDesigner(designer.id, { applicationStatus: 'Rejected', status: 'Suspended' });
+      setNotice(`${designer.name}'s application was rejected.`);
+    } else if (pendingAction.type === 'suspend' || pendingAction.type === 'reactivate') {
+      const isSuspend = pendingAction.type === 'suspend';
+      const status = isSuspend ? 'Suspended' : 'Active';
+      try {
+        await api.admin.suspendUser(designer.id, isSuspend, isSuspend ? 'Admin designer suspension' : 'Reactivated by admin');
+      } catch (err) {
+        console.warn('Backend suspend/reactivate note:', err);
+      }
+      updateDesigner(designer.id, { status });
+      setNotice(`${designer.name} is now ${status.toLowerCase()}.`);
+    } else if (pendingAction.type === 'category') {
+      updateDesigner(designer.id, {
+        specialization: categoryDraft,
+        categories: [categoryDraft, ...designer.categories.filter((category) => category !== categoryDraft)],
+      });
+      setNotice(`${designer.name}'s primary category is now ${categoryDraft}.`);
+    } else {
+      updateDesigner(designer.id, { permissions: permissionDraft });
+      setNotice(`Permissions updated for ${designer.name}.`);
+    }
+    setPendingAction(null);
+    window.setTimeout(() => setNotice(''), 3500);
   }
   const pendingDesigner = pendingAction ? designers.find((designer) => designer.id === pendingAction.designerId) : null;
   const actionCopy = pendingAction ? { approve: ['Approve application?', 'This grants the designer access to publish themes in the marketplace.'], reject: ['Reject application?', 'The designer will remain unable to publish themes until a new application is reviewed.'], suspend: ['Suspend designer?', 'This unpublishes access and prevents new theme submissions.'], reactivate: ['Reactivate designer?', 'This restores the designer access under the current permissions.'], category: ['Assign primary category', 'Choose the category used for this designer marketplace profile.'], permissions: ['Update permissions?', 'These permissions control what this designer can do in the marketplace workspace.'] }[pendingAction.type] : null;
