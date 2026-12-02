@@ -80,7 +80,7 @@ const profileSchema = new Schema(
     status: {
       type: String,
       enum: ["draft", "published", "unpublished"],
-      default: "draft",
+      default: "published",
       index: true,
     },
     publishedAt: { type: Date, default: null },
