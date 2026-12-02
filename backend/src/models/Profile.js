@@ -39,8 +39,16 @@ const profileSchema = new Schema(
 
     media: {
       profilePhotoUrl: { type: String, default: null },
+      profilePhotoPosition: {
+        x: { type: Number, min: 0, max: 100, default: 50 },
+        y: { type: Number, min: 0, max: 100, default: 50 },
+      },
       businessLogoUrl: { type: String, default: null },
       coverImageUrl: { type: String, default: null },
+      coverImagePosition: {
+        x: { type: Number, min: 0, max: 100, default: 50 },
+        y: { type: Number, min: 0, max: 100, default: 50 },
+      },
     },
 
     contact: {

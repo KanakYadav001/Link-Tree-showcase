@@ -123,6 +123,7 @@ The frontend is built with **React 19, Vite, React Router 7, Tailwind CSS 4, sha
 
 - [x] Add controlled form state, dirty-state handling, validation, and save feedback.
 - [x] Add avatar, cover image, contact details, website, location, and WhatsApp fields.
+- [x] Add persisted horizontal and vertical crop-position controls for profile and cover images.
 - [x] Add up to four configurable CTA buttons with enable/disable and destination controls.
 - [x] Add sticky live preview using the same public profile theme engine.
 - [x] Map the form to `Profile` fields and connect loading/saving to `GET/PATCH /api/profile`.
@@ -154,6 +155,7 @@ The frontend is built with **React 19, Vite, React Router 7, Tailwind CSS 4, sha
 - [x] Build product table/grid with physical, digital, and service filters.
 - [x] Add create/edit dialog for title, SKU, description, prices, currency, tags, images, type, stock, and action type.
 - [x] Add active/archive controls, stock states, sale pricing, and image preview.
+- [x] Add persisted horizontal and vertical crop-position controls and apply them to product image previews.
 - [x] Add premium-tier upgrade state for users without access.
 - [x] Match `Product` data and later connect to product CRUD and image upload endpoints.
 

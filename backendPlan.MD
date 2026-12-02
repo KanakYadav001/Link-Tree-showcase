@@ -39,6 +39,7 @@ The backend architecture is built on **Node.js, Express 5, and MongoDB (Mongoose
 ### 3. Profile & Core Creator Pages (Implemented)
 - [x] `GET /api/profile` — Fetch current user's profile with populated theme and user details.
 - [x] `PATCH /api/profile` — Update displayName, bio, slug, media, contact, CTA buttons, applied theme, theme overrides, and publication status.
+- [x] Persist profile photo and cover image focal positions as part of profile media.
 - [x] `POST /api/profile/qr` & `GET /api/profile/qr` — Generate QR code buffer via `qrcode` package, upload to ImageKit (`/qr_codes`), and retrieve URL.
 
 ### 4. Links Management (Implemented)
@@ -90,6 +91,7 @@ The backend architecture is built on **Node.js, Express 5, and MongoDB (Mongoose
 - [x] `PATCH /api/products/:id` — Update product details, stock, status, tags, and ordering.
 - [x] `DELETE /api/products/:id` — Archive a product by hiding it.
 - [x] `POST /api/products/:id/upload-image` — Upload a product image to ImageKit.
+- [x] Persist configurable product image focal positions through product create/update.
 
 ---
 

@@ -24,11 +24,19 @@ const TYPE_META = {
 };
 
 function createEmptyProduct() {
-  return { title: '', sku: '', description: '', type: 'physical', price: '', discountPrice: '', currency: 'INR', tags: [], tagInput: '', images: [], imagePreview: '', imageUrl: '', stock: '1', actionType: 'checkout', isHidden: false };
+  return { title: '', sku: '', description: '', type: 'physical', price: '', discountPrice: '', currency: 'INR', tags: [], tagInput: '', images: [], imagePreview: '', imageUrl: '', imagePosition: { x: 50, y: 50 }, stock: '1', actionType: 'checkout', isHidden: false };
+}
+
+function normalizeImagePosition(position) {
+  return { x: position?.x ?? 50, y: position?.y ?? 50 };
 }
 
 function formatMoney(product, value = product.discountPrice || product.price) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: product.currency || 'INR', maximumFractionDigits: 0 }).format(value);
+}
+
+function updateImagePosition(axis, value) {
+  updateForm('imagePosition', { ...normalizeImagePosition(form.imagePosition), [axis]: Number(value) });
 }
 
 function stockState(product) {
@@ -112,6 +120,7 @@ export default function ProductsPage() {
     setForm({
       ...createEmptyProduct(),
       ...product,
+      imagePosition: normalizeImagePosition(product.imagePosition),
       stock: product.stock ?? '',
       tags: [...(product.tags || [])],
       tagInput: '',
@@ -172,6 +181,7 @@ export default function ProductsPage() {
       tags: form.tags || [],
       actionType: form.actionType,
       isHidden: !!form.isHidden,
+      imagePosition: normalizeImagePosition(form.imagePosition),
     };
 
     if (!isUsingMock) {
@@ -343,7 +353,7 @@ export default function ProductsPage() {
                   <div key={product._id} className={`group overflow-hidden rounded-xl border transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg ${product.isHidden ? 'opacity-65' : ''}`}>
                     <div className="relative aspect-[1.55] overflow-hidden bg-muted">
                       {product.images?.[0] ? (
-                        <img src={product.images[0]} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <img src={product.images[0]} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" style={{ objectPosition: `${normalizeImagePosition(product.imagePosition).x}% ${normalizeImagePosition(product.imagePosition).y}%` }} />
                       ) : (
                         <div className="flex h-full items-center justify-center text-muted-foreground"><ImagePlus /></div>
                       )}
@@ -408,7 +418,7 @@ export default function ProductsPage() {
                         <td className="py-3">
                           <div className="flex items-center gap-3">
                             <div className="h-10 w-10 overflow-hidden rounded-lg bg-muted">
-                              {product.images?.[0] && <img src={product.images[0]} alt="" className="h-full w-full object-cover" />}
+                              {product.images?.[0] && <img src={product.images[0]} alt="" className="h-full w-full object-cover" style={{ objectPosition: `${normalizeImagePosition(product.imagePosition).x}% ${normalizeImagePosition(product.imagePosition).y}%` }} />}
                             </div>
                             <div>
                               <p className="font-medium">{product.title}</p>
@@ -503,11 +513,16 @@ export default function ProductsPage() {
             <FormField label="Product image" htmlFor="product-image" error={errors.image}>
               <div className="flex items-center gap-3">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                  {form.imagePreview ? <img src={form.imagePreview} alt="Preview" className="h-full w-full object-cover" /> : <UploadCloud className="text-muted-foreground" size={18} />}
+                  {form.imagePreview ? <img src={form.imagePreview} alt="Preview" className="h-full w-full object-cover" style={{ objectPosition: `${normalizeImagePosition(form.imagePosition).x}% ${normalizeImagePosition(form.imagePosition).y}%` }} /> : <UploadCloud className="text-muted-foreground" size={18} />}
                 </div>
                 <Input id="product-image" type="file" accept="image/*" onChange={handleImage} className="h-auto cursor-pointer px-2 py-2 text-xs" />
               </div>
               <Input value={form.imageUrl} onChange={(event) => { updateForm('imageUrl', event.target.value); updateForm('imagePreview', event.target.value); }} placeholder="Or paste an image URL" className="mt-2" />
+              {form.imagePreview && <div className="mt-3 grid grid-cols-2 gap-3">
+                {['x', 'y'].map((axis) => <label key={axis} htmlFor={`product-image-position-${axis}`} className="text-xs text-muted-foreground">{axis === 'x' ? 'Horizontal' : 'Vertical'} position
+                  <input id={`product-image-position-${axis}`} type="range" min="0" max="100" value={normalizeImagePosition(form.imagePosition)[axis]} onChange={(event) => updateImagePosition(axis, event.target.value)} className="mt-1 block w-full accent-primary" />
+                </label>)}
+              </div>}
             </FormField>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={!form.isHidden} onChange={(event) => updateForm('isHidden', !event.target.checked)} className="h-4 w-4 accent-primary" />

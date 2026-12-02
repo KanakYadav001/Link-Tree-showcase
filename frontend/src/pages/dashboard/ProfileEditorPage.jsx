@@ -16,7 +16,12 @@ const INITIAL_PROFILE = {
   displayName: 'Demo Creator',
   bio: 'Building the sample public page every engineer can copy.',
   slug: 'demo',
-  media: { profilePhotoUrl: '', coverImageUrl: '' },
+  media: {
+    profilePhotoUrl: '',
+    profilePhotoPosition: { x: 50, y: 50 },
+    coverImageUrl: '',
+    coverImagePosition: { x: 50, y: 50 },
+  },
   contact: { email: 'hello@example.com', phone: '', whatsapp: '', location: 'Bengaluru, India', website: 'https://example.com' },
   ctaButtons: [
     { label: 'Shop products', type: 'custom', url: 'https://example.com/shop', isActive: true, order: 0 },
@@ -43,7 +48,18 @@ function normalizeProfile(serverProfile) {
   return {
     ...INITIAL_PROFILE,
     ...serverProfile,
-    media: { ...INITIAL_PROFILE.media, ...(serverProfile.media || {}) },
+    media: {
+      ...INITIAL_PROFILE.media,
+      ...(serverProfile.media || {}),
+      profilePhotoPosition: {
+        ...INITIAL_PROFILE.media.profilePhotoPosition,
+        ...(serverProfile.media?.profilePhotoPosition || {}),
+      },
+      coverImagePosition: {
+        ...INITIAL_PROFILE.media.coverImagePosition,
+        ...(serverProfile.media?.coverImagePosition || {}),
+      },
+    },
     contact: { ...INITIAL_PROFILE.contact, ...(serverProfile.contact || {}) },
     ctaButtons: (serverProfile.ctaButtons || []).map((cta, order) => ({ ...cta, order })),
   };
@@ -136,6 +152,11 @@ export default function ProfileEditorPage() {
     setErrors((current) => ({ ...current, [`${section}.${field}`]: '' }));
     setSaveState('idle');
     setSaveError('');
+  }
+
+  function updateMediaPosition(field, axis, value) {
+    const position = { ...profile.media[field], [axis]: Number(value) };
+    updateNestedField('media', field, position);
   }
 
   function updateCta(index, field, value) {
@@ -236,17 +257,27 @@ export default function ProfileEditorPage() {
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <FormField label="Profile photo" htmlFor="profilePhotoFile" error={errors['media.avatar']}>
                 <div className="flex items-center gap-3 rounded-lg border border-dashed p-3">
-                  <Avatar className="h-14 w-14 shrink-0"><AvatarImage src={mediaPreviews.avatar || profile.media.profilePhotoUrl} alt="Profile preview" /><AvatarFallback><Image size={19} /></AvatarFallback></Avatar>
+                  <Avatar className="h-14 w-14 shrink-0"><AvatarImage src={mediaPreviews.avatar || profile.media.profilePhotoUrl} alt="Profile preview" style={{ objectPosition: `${profile.media.profilePhotoPosition.x}% ${profile.media.profilePhotoPosition.y}%` }} /><AvatarFallback><Image size={19} /></AvatarFallback></Avatar>
                   <div className="min-w-0 flex-1"><Input id="profilePhotoFile" type="file" accept="image/*" onChange={(event) => handleMediaFile('avatar', event)} className="h-auto cursor-pointer px-2 py-2 text-xs" /><p className="mt-1 text-xs text-muted-foreground">{mediaState.avatar === 'uploading' ? 'Uploading...' : mediaState.avatar === 'uploaded' ? 'Uploaded' : 'Choose a profile image'}</p></div>
                   {mediaPreviews.avatar && <Button type="button" variant="ghost" size="icon" onClick={() => clearMedia('avatar')} aria-label="Remove profile photo"><Trash2 /></Button>}
                 </div>
+                {(mediaPreviews.avatar || profile.media.profilePhotoUrl) && <div className="mt-3 grid grid-cols-2 gap-3">
+                  {['x', 'y'].map((axis) => <label key={axis} htmlFor={`profile-photo-position-${axis}`} className="text-xs text-muted-foreground">{axis === 'x' ? 'Horizontal' : 'Vertical'} position
+                    <input id={`profile-photo-position-${axis}`} type="range" min="0" max="100" value={profile.media.profilePhotoPosition[axis]} onChange={(event) => updateMediaPosition('profilePhotoPosition', axis, event.target.value)} className="mt-1 block w-full accent-primary" />
+                  </label>)}
+                </div>}
               </FormField>
               <FormField label="Cover image" htmlFor="coverImageFile" error={errors['media.cover']}>
                 <div className="overflow-hidden rounded-lg border border-dashed">
-                  <div className="h-16 bg-muted bg-cover bg-center" style={{ backgroundImage: mediaPreviews.cover || profile.media.coverImageUrl ? `url(${mediaPreviews.cover || profile.media.coverImageUrl})` : undefined }} />
+                  <div className="h-16 bg-muted bg-cover" style={{ backgroundImage: mediaPreviews.cover || profile.media.coverImageUrl ? `url(${mediaPreviews.cover || profile.media.coverImageUrl})` : undefined, backgroundPosition: `${profile.media.coverImagePosition.x}% ${profile.media.coverImagePosition.y}%` }} />
                   <div className="flex items-center gap-2 p-2"><Input id="coverImageFile" type="file" accept="image/*" onChange={(event) => handleMediaFile('cover', event)} className="h-auto cursor-pointer px-2 py-2 text-xs" /><Button type="button" variant="ghost" size="icon" onClick={() => clearMedia('cover')} disabled={!mediaPreviews.cover} aria-label="Remove cover image"><Trash2 /></Button></div>
                   <p className="px-3 pb-2 text-xs text-muted-foreground">{mediaState.cover === 'uploading' ? 'Uploading...' : mediaState.cover === 'uploaded' ? 'Uploaded' : 'Choose a cover image'}</p>
                 </div>
+                {(mediaPreviews.cover || profile.media.coverImageUrl) && <div className="mt-3 grid grid-cols-2 gap-3">
+                  {['x', 'y'].map((axis) => <label key={axis} htmlFor={`cover-image-position-${axis}`} className="text-xs text-muted-foreground">{axis === 'x' ? 'Horizontal' : 'Vertical'} position
+                    <input id={`cover-image-position-${axis}`} type="range" min="0" max="100" value={profile.media.coverImagePosition[axis]} onChange={(event) => updateMediaPosition('coverImagePosition', axis, event.target.value)} className="mt-1 block w-full accent-primary" />
+                  </label>)}
+                </div>}
               </FormField>
             </CardContent>
           </Card>
@@ -286,8 +317,8 @@ export default function ProfileEditorPage() {
           <CardHeader><div className="flex items-center justify-between gap-3"><div><CardTitle>Live preview</CardTitle><CardDescription>Updates as you edit.</CardDescription></div><a href={`/${profile.slug || 'demo'}`} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground" aria-label="Open public profile"><ExternalLink size={16} /></a></div></CardHeader>
           <ProfileThemeProvider theme={{ settings: profile.appliedTheme?.settings || DEFAULT_THEME_SETTINGS }} themeOverrides={profile.themeOverrides || null} className="mx-4 mb-4 overflow-hidden rounded-xl border">
             <div className="flex min-h-[520px] flex-col items-center px-5 py-6" style={{ maxWidth: 'var(--profile-max-width)' }}>
-              <div className="relative mb-4 w-full overflow-hidden rounded-lg" style={{ height: profile.media.coverImageUrl ? '92px' : '16px', backgroundImage: profile.media.coverImageUrl ? `url(${profile.media.coverImageUrl})` : 'linear-gradient(135deg, var(--profile-accent), transparent)', backgroundSize: 'cover', backgroundPosition: 'center' }}><div className="absolute inset-0 bg-black/10" /></div>
-              <Avatar className="-mt-12 h-20 w-20 border-4 border-[var(--profile-bg)]"><AvatarImage src={profile.media.profilePhotoUrl} alt={profile.displayName} /><AvatarFallback>{getInitials(profile.displayName)}</AvatarFallback></Avatar>
+              <div className="relative mb-4 w-full overflow-hidden rounded-lg" style={{ height: profile.media.coverImageUrl ? '92px' : '16px', backgroundImage: profile.media.coverImageUrl ? `url(${profile.media.coverImageUrl})` : 'linear-gradient(135deg, var(--profile-accent), transparent)', backgroundSize: 'cover', backgroundPosition: `${profile.media.coverImagePosition.x}% ${profile.media.coverImagePosition.y}%` }}><div className="absolute inset-0 bg-black/10" /></div>
+              <Avatar className="-mt-12 h-20 w-20 border-4 border-[var(--profile-bg)]"><AvatarImage src={profile.media.profilePhotoUrl} alt={profile.displayName} style={{ objectPosition: `${profile.media.profilePhotoPosition.x}% ${profile.media.profilePhotoPosition.y}%` }} /><AvatarFallback>{getInitials(profile.displayName)}</AvatarFallback></Avatar>
               <p className="mt-3 text-center text-lg font-semibold" style={{ fontFamily: 'var(--profile-heading-font)' }}>{profile.displayName || 'Your name'}</p>
               {profile.bio && <p className="mt-2 text-center text-xs opacity-75">{profile.bio}</p>}
               <div className="mt-5 flex w-full flex-col gap-3">{activeCtas.map((cta, index) => <ProfileLinkButton key={`${cta.label}-${index}`} link={{ title: cta.label, url: cta.url, isFeatured: index === 0 }} />)}{!activeCtas.length && <p className="py-5 text-center text-xs opacity-60">Your active quick actions will appear here.</p>}</div>

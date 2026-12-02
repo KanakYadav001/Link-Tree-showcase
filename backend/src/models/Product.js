@@ -9,6 +9,10 @@ const productSchema = new Schema(
     title: { type: String, required: true, trim: true },
     description: String,
     images: [String],
+    imagePosition: {
+      x: { type: Number, min: 0, max: 100, default: 50 },
+      y: { type: Number, min: 0, max: 100, default: 50 },
+    },
 
     type: { type: String, enum: ['physical', 'digital', 'service'], required: true },
     price: { type: Number, required: true },

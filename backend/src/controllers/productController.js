@@ -32,7 +32,7 @@ const createProduct = asyncHandler(async (req, res) => {
 
 
 
-  const { title, description, type, price, discountPrice, currency, stock, isHidden, digitalAssetUrl  , category  , tags , isFeatured , order } = req.body;
+  const { title, description, type, price, discountPrice, currency, stock, isHidden, digitalAssetUrl, category, tags, isFeatured, order, imagePosition } = req.body;
 
   const product = await Product.create({
     profile: profile._id,
@@ -49,7 +49,8 @@ const createProduct = asyncHandler(async (req, res) => {
     category: category || "",
     tags: tags || [],
     isFeatured: isFeatured || false,
-    order: order || 0
+    order: order || 0,
+    imagePosition,
   });
 
   res.status(201).json(product);
@@ -79,7 +80,7 @@ const updateProduct = asyncHandler(async (req, res) => {
     throw new Error('Product not found or you do not have permission to update it');
   }
 
-  const { title, description, type, tags ,  price, discountPrice, currency, stock, order, isHidden, digitalAssetUrl } = req.body;
+  const { title, description, type, tags, price, discountPrice, currency, stock, order, isHidden, digitalAssetUrl, imagePosition } = req.body;
 
 
  if (tags !== undefined) {
@@ -99,6 +100,7 @@ const updateProduct = asyncHandler(async (req, res) => {
   if (order !== undefined) product.order = order;
   if (isHidden !== undefined) product.isHidden = isHidden;
   if (digitalAssetUrl !== undefined) product.digitalAssetUrl = digitalAssetUrl;
+  if (imagePosition !== undefined) product.imagePosition = imagePosition;
 
 
 
