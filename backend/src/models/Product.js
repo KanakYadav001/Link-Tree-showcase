@@ -12,6 +12,7 @@ const productSchema = new Schema(
     imagePosition: {
       x: { type: Number, min: 0, max: 100, default: 50 },
       y: { type: Number, min: 0, max: 100, default: 50 },
+      scale: { type: Number, min: 1, max: 3, default: 1 },
     },
 
     type: { type: String, enum: ['physical', 'digital', 'service'], required: true },

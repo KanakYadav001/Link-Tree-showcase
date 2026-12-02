@@ -42,12 +42,14 @@ const profileSchema = new Schema(
       profilePhotoPosition: {
         x: { type: Number, min: 0, max: 100, default: 50 },
         y: { type: Number, min: 0, max: 100, default: 50 },
+        scale: { type: Number, min: 1, max: 3, default: 1 },
       },
       businessLogoUrl: { type: String, default: null },
       coverImageUrl: { type: String, default: null },
       coverImagePosition: {
         x: { type: Number, min: 0, max: 100, default: 50 },
         y: { type: Number, min: 0, max: 100, default: 50 },
+        scale: { type: Number, min: 1, max: 3, default: 1 },
       },
     },
 
