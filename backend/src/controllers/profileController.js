@@ -57,7 +57,13 @@ const updateProfile = async (req, res) => {
     if (displayName !== undefined) profile.displayName = displayName;
     if (bio !== undefined) profile.bio = bio;
 
-    if (media) profile.media = { ...profile.media, ...media };
+    if (media) {
+      for (const [key, value] of Object.entries(media)) {
+        if (value !== undefined) {
+          profile.media[key] = value;
+        }
+      }
+    }
     if (contact) profile.contact = { ...profile.contact, ...contact };
     if (ctaButtons) profile.ctaButtons = ctaButtons;
     if (appliedTheme) profile.appliedTheme = appliedTheme;
@@ -181,7 +187,7 @@ const uploadProfileMedia = asyncHandler(async (req, res) => {
     folder: "profile-media",
   });
 
-  profile.media = { ...profile.media, [mediaField]: uploadResult.url };
+  profile.media[mediaField] = uploadResult.url;
   await profile.save();
 
   res.status(200).json({
