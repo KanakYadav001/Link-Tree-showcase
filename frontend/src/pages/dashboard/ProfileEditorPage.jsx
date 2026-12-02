@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ProfileThemeProvider } from '@/theme/ThemeProvider';
 import { ProfileLinkButton } from '@/components/ui/shared/ProfileLinkButton';
 import { DEFAULT_THEME_SETTINGS } from '@/theme/themeTokens';
@@ -76,6 +77,7 @@ export default function ProfileEditorPage() {
   const [saveError, setSaveError] = useState('');
   const [mediaPreviews, setMediaPreviews] = useState({ avatar: '', cover: '' });
   const [mediaState, setMediaState] = useState({ avatar: 'idle', cover: 'idle' });
+  const [adjustingMedia, setAdjustingMedia] = useState(null);
   const isDirty = JSON.stringify(profile) !== JSON.stringify(savedProfile);
   const activeCtas = profile.ctaButtons.filter((cta) => cta.isActive && cta.url);
 
@@ -125,6 +127,8 @@ export default function ProfileEditorPage() {
         setSavedProfile((current) => ({ ...current, media: { ...current.media, [mediaField]: imageUrl } }));
         setMediaPreviews((current) => ({ ...current, [kind]: imageUrl }));
         setMediaState((current) => ({ ...current, [kind]: 'uploaded' }));
+        const posField = kind === 'avatar' ? 'profilePhotoPosition' : 'coverImagePosition';
+        setAdjustingMedia({ kind, previewUrl: imageUrl, position: { x: 50, y: 50, scale: 1, ...profile.media[posField] } });
       })
       .catch((requestError) => {
         setMediaState((current) => ({ ...current, [kind]: 'error' }));
@@ -261,14 +265,6 @@ export default function ProfileEditorPage() {
                   <div className="min-w-0 flex-1"><Input id="profilePhotoFile" type="file" accept="image/*" onChange={(event) => handleMediaFile('avatar', event)} className="h-auto cursor-pointer px-2 py-2 text-xs" /><p className="mt-1 text-xs text-muted-foreground">{mediaState.avatar === 'uploading' ? 'Uploading...' : mediaState.avatar === 'uploaded' ? 'Uploaded' : 'Choose a profile image'}</p></div>
                   {mediaPreviews.avatar && <Button type="button" variant="ghost" size="icon" onClick={() => clearMedia('avatar')} aria-label="Remove profile photo"><Trash2 /></Button>}
                 </div>
-                {(mediaPreviews.avatar || profile.media.profilePhotoUrl) && <div className="mt-3 grid grid-cols-3 gap-3">
-                  {['x', 'y'].map((axis) => <label key={axis} htmlFor={`profile-photo-position-${axis}`} className="text-xs text-muted-foreground">{axis === 'x' ? 'Horizontal' : 'Vertical'}
-                    <input id={`profile-photo-position-${axis}`} type="range" min="0" max="100" value={profile.media.profilePhotoPosition[axis]} onChange={(event) => updateMediaPosition('profilePhotoPosition', axis, event.target.value)} className="mt-1 block w-full accent-primary" />
-                  </label>)}
-                  <label htmlFor="profile-photo-scale" className="text-xs text-muted-foreground">Zoom ({(profile.media.profilePhotoPosition.scale ?? 1).toFixed(2)}x)
-                    <input id="profile-photo-scale" type="range" min="1" max="3" step="0.05" value={profile.media.profilePhotoPosition.scale ?? 1} onChange={(event) => updateMediaPosition('profilePhotoPosition', 'scale', event.target.value)} className="mt-1 block w-full accent-primary" />
-                  </label>
-                </div>}
               </FormField>
               <FormField label="Cover image" htmlFor="coverImageFile" error={errors['media.cover']}>
                 <div className="overflow-hidden rounded-lg border border-dashed">
@@ -278,14 +274,6 @@ export default function ProfileEditorPage() {
                   <div className="flex items-center gap-2 p-2"><Input id="coverImageFile" type="file" accept="image/*" onChange={(event) => handleMediaFile('cover', event)} className="h-auto cursor-pointer px-2 py-2 text-xs" /><Button type="button" variant="ghost" size="icon" onClick={() => clearMedia('cover')} disabled={!mediaPreviews.cover} aria-label="Remove cover image"><Trash2 /></Button></div>
                   <p className="px-3 pb-2 text-xs text-muted-foreground">{mediaState.cover === 'uploading' ? 'Uploading...' : mediaState.cover === 'uploaded' ? 'Uploaded' : 'Choose a cover image'}</p>
                 </div>
-                {(mediaPreviews.cover || profile.media.coverImageUrl) && <div className="mt-3 grid grid-cols-3 gap-3">
-                  {['x', 'y'].map((axis) => <label key={axis} htmlFor={`cover-image-position-${axis}`} className="text-xs text-muted-foreground">{axis === 'x' ? 'Horizontal' : 'Vertical'}
-                    <input id={`cover-image-position-${axis}`} type="range" min="0" max="100" value={profile.media.coverImagePosition[axis]} onChange={(event) => updateMediaPosition('coverImagePosition', axis, event.target.value)} className="mt-1 block w-full accent-primary" />
-                  </label>)}
-                  <label htmlFor="cover-image-scale" className="text-xs text-muted-foreground">Zoom ({(profile.media.coverImagePosition.scale ?? 1).toFixed(2)}x)
-                    <input id="cover-image-scale" type="range" min="1" max="3" step="0.05" value={profile.media.coverImagePosition.scale ?? 1} onChange={(event) => updateMediaPosition('coverImagePosition', 'scale', event.target.value)} className="mt-1 block w-full accent-primary" />
-                  </label>
-                </div>}
               </FormField>
             </CardContent>
           </Card>
@@ -338,6 +326,86 @@ export default function ProfileEditorPage() {
           </ProfileThemeProvider>
         </Card>
       </div>
+
+      <Dialog open={Boolean(adjustingMedia)} onOpenChange={(open) => { if (!open) setAdjustingMedia(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Adjust {adjustingMedia?.kind === 'avatar' ? 'profile photo' : 'cover image'}</DialogTitle>
+            <DialogDescription>Pan and zoom to frame your image.</DialogDescription>
+          </DialogHeader>
+          {adjustingMedia && (
+            <div className="space-y-4">
+              <div className="flex justify-center">
+                {adjustingMedia.kind === 'avatar' ? (
+                  <Avatar className="h-36 w-36 border">
+                    <AvatarImage
+                      src={adjustingMedia.previewUrl}
+                      alt="Adjust preview"
+                      style={{
+                        objectPosition: `${adjustingMedia.position.x}% ${adjustingMedia.position.y}%`,
+                        transform: `scale(${adjustingMedia.position.scale})`,
+                        transformOrigin: `${adjustingMedia.position.x}% ${adjustingMedia.position.y}%`,
+                      }}
+                    />
+                  </Avatar>
+                ) : (
+                  <div className="h-32 w-full overflow-hidden rounded-lg border bg-muted">
+                    <div
+                      className="h-full w-full bg-cover"
+                      style={{
+                        backgroundImage: `url(${adjustingMedia.previewUrl})`,
+                        backgroundPosition: `${adjustingMedia.position.x}% ${adjustingMedia.position.y}%`,
+                        transform: `scale(${adjustingMedia.position.scale})`,
+                        transformOrigin: `${adjustingMedia.position.x}% ${adjustingMedia.position.y}%`,
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                {['x', 'y'].map((axis) => (
+                  <label key={axis} className="text-xs text-muted-foreground">
+                    {axis === 'x' ? 'Horizontal' : 'Vertical'}
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={adjustingMedia.position[axis]}
+                      onChange={(e) => setAdjustingMedia((curr) => ({ ...curr, position: { ...curr.position, [axis]: Number(e.target.value) } }))}
+                      className="mt-1 block w-full accent-primary"
+                    />
+                  </label>
+                ))}
+                <label className="text-xs text-muted-foreground">
+                  Zoom ({adjustingMedia.position.scale.toFixed(2)}x)
+                  <input
+                    type="range"
+                    min="1"
+                    max="3"
+                    step="0.05"
+                    value={adjustingMedia.position.scale}
+                    onChange={(e) => setAdjustingMedia((curr) => ({ ...curr, position: { ...curr.position, scale: Number(e.target.value) } }))}
+                    className="mt-1 block w-full accent-primary"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setAdjustingMedia(null)}>Cancel</Button>
+            <Button
+              type="button"
+              onClick={() => {
+                const posField = adjustingMedia.kind === 'avatar' ? 'profilePhotoPosition' : 'coverImagePosition';
+                updateNestedField('media', posField, adjustingMedia.position);
+                setAdjustingMedia(null);
+              }}
+            >
+              Apply
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

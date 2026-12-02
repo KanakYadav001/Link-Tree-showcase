@@ -53,6 +53,7 @@ export default function ProductsPage() {
   const [search, setSearch] = useState('');
   const [view, setView] = useState('grid');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [adjustingImage, setAdjustingImage] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(createEmptyProduct);
   const [errors, setErrors] = useState({});
@@ -151,8 +152,10 @@ export default function ProductsPage() {
       setErrors((current) => ({ ...current, image: 'Choose an image file.' }));
       return;
     }
-    updateForm('imagePreview', URL.createObjectURL(file));
+    const previewUrl = URL.createObjectURL(file);
+    updateForm('imagePreview', previewUrl);
     updateForm('imageFile', file);
+    setAdjustingImage({ previewUrl, position: normalizeImagePosition(form.imagePosition) });
   }
 
   function validateForm() {
@@ -518,14 +521,6 @@ export default function ProductsPage() {
                 <Input id="product-image" type="file" accept="image/*" onChange={handleImage} className="h-auto cursor-pointer px-2 py-2 text-xs" />
               </div>
               <Input value={form.imageUrl} onChange={(event) => { updateForm('imageUrl', event.target.value); updateForm('imagePreview', event.target.value); }} placeholder="Or paste an image URL" className="mt-2" />
-              {form.imagePreview && <div className="mt-3 grid grid-cols-3 gap-3">
-                {['x', 'y'].map((axis) => <label key={axis} htmlFor={`product-image-position-${axis}`} className="text-xs text-muted-foreground">{axis === 'x' ? 'Horizontal' : 'Vertical'}
-                  <input id={`product-image-position-${axis}`} type="range" min="0" max="100" value={normalizeImagePosition(form.imagePosition)[axis]} onChange={(event) => updateImagePosition(axis, event.target.value)} className="mt-1 block w-full accent-primary" />
-                </label>)}
-                <label htmlFor="product-image-scale" className="text-xs text-muted-foreground">Zoom ({normalizeImagePosition(form.imagePosition).scale.toFixed(2)}x)
-                  <input id="product-image-scale" type="range" min="1" max="3" step="0.05" value={normalizeImagePosition(form.imagePosition).scale} onChange={(event) => updateImagePosition('scale', event.target.value)} className="mt-1 block w-full accent-primary" />
-                </label>
-              </div>}
             </FormField>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={!form.isHidden} onChange={(event) => updateForm('isHidden', !event.target.checked)} className="h-4 w-4 accent-primary" />
@@ -535,6 +530,70 @@ export default function ProductsPage() {
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
             <Button type="submit" form="product-form"><Check /> {editingId ? 'Save changes' : 'Add product'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(adjustingImage)} onOpenChange={(open) => { if (!open) setAdjustingImage(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Adjust product image</DialogTitle>
+            <DialogDescription>Pan and zoom to frame your product image.</DialogDescription>
+          </DialogHeader>
+          {adjustingImage && (
+            <div className="space-y-4">
+              <div className="mx-auto aspect-[1.55] w-full max-w-xs overflow-hidden rounded-lg border bg-muted">
+                <img
+                  src={adjustingImage.previewUrl}
+                  alt="Adjust preview"
+                  className="h-full w-full object-cover"
+                  style={{
+                    objectPosition: `${adjustingImage.position.x}% ${adjustingImage.position.y}%`,
+                    transform: `scale(${adjustingImage.position.scale})`,
+                    transformOrigin: `${adjustingImage.position.x}% ${adjustingImage.position.y}%`,
+                  }}
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                {['x', 'y'].map((axis) => (
+                  <label key={axis} className="text-xs text-muted-foreground">
+                    {axis === 'x' ? 'Horizontal' : 'Vertical'}
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={adjustingImage.position[axis]}
+                      onChange={(e) => setAdjustingImage((curr) => ({ ...curr, position: { ...curr.position, [axis]: Number(e.target.value) } }))}
+                      className="mt-1 block w-full accent-primary"
+                    />
+                  </label>
+                ))}
+                <label className="text-xs text-muted-foreground">
+                  Zoom ({adjustingImage.position.scale.toFixed(2)}x)
+                  <input
+                    type="range"
+                    min="1"
+                    max="3"
+                    step="0.05"
+                    value={adjustingImage.position.scale}
+                    onChange={(e) => setAdjustingImage((curr) => ({ ...curr, position: { ...curr.position, scale: Number(e.target.value) } }))}
+                    className="mt-1 block w-full accent-primary"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setAdjustingImage(null)}>Cancel</Button>
+            <Button
+              type="button"
+              onClick={() => {
+                updateForm('imagePosition', adjustingImage.position);
+                setAdjustingImage(null);
+              }}
+            >
+              Apply
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
