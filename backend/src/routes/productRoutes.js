@@ -11,7 +11,7 @@ router.use(fileUpload({
   },
 }));
 
-router.use(requireAuth, requireTier('premium', 'business', 'enterprise'));
+router.use(requireAuth, requireTier('free', 'premium', 'business', 'enterprise'));
 router.get('/', getAllProducts);
 router.post('/', createProduct);
 router.patch('/:id', updateProduct);
