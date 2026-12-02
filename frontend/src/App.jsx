@@ -22,9 +22,7 @@ import SettingsPage from '@/pages/dashboard/SettingsPage';
 import OrdersPage from '@/pages/dashboard/OrdersPage';
 import CampaignsPage from '@/pages/dashboard/CampaignsPage';
 import QrCodePage from '@/pages/dashboard/QrCodePage';
-import SectionsPage from '@/pages/dashboard/SectionsPage';
 import ThemesBrowserPage from '@/pages/dashboard/ThemesBrowserPage';
-import SocialLinksPage from '@/pages/dashboard/SocialLinksPage';
 import HomePage from '@/pages/HomePage';
 
 import MyThemesPage from '@/pages/designer/MyThemesPage';
@@ -74,8 +72,6 @@ export default function App() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="campaigns" element={<CampaignsPage />} />
         <Route path="qr" element={<QrCodePage />} />
-        <Route path="sections" element={<SectionsPage />} />
-        <Route path="socials" element={<SocialLinksPage />} />
         <Route path="themes" element={<ThemesBrowserPage />} />
       </Route>
 
